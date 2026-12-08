@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八字動態表｜周老師版</title>
+<meta name="claude:search" content="八字排盤工具，依周映君老師八字課程教材的規則自動推算。輸入出生年月日時辰或直接選四柱干支，顯示命盤、藏干十神、旺衰、地支合會刑沖害、空亡、日主強弱計分、八正格，以及大運與流年的用神運、忌神運判讀與行動重點。米色紙張風格的命盤表格。">
+<style>
+:root{--paper:#fbf6ec;--ink:#2b2118;--line:#c9b48d;--line2:#9c7b45;--accent:#a8322d;--soft:#f3e2d6;--gold:#8a6d3b;--cell:#fffdf8;--pillar:#fff7ea;
+  --mu:#2f7d4f;--huo:#c0392b;--tu:#a67c2e;--jin:#7d8084;--shui:#2b6ca3;--good:#1f6b3a;--bad:#c0392b;--kong:#6b3fa0;}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 10%,#fff 0,transparent 45%),var(--paper);color:var(--ink);
+  font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;padding:22px 14px 60px;}
+.wrap{max-width:1100px;margin:0 auto}
+h1{text-align:center;font-size:26px;letter-spacing:8px;margin:0;color:var(--accent)}
+.sub{text-align:center;font-size:13px;letter-spacing:2px;color:var(--gold);margin:4px 0 16px}
+.steps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:18px}
+.steps span{border:1px solid var(--line);background:var(--cell);border-radius:16px;padding:3px 12px;font-size:12.5px}
+.steps b{color:var(--accent);margin-right:3px}
+.card{border:2px solid var(--line2);border-radius:10px;background:var(--cell);padding:14px 16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(120,90,40,.08)}
+.card h2{font-size:16px;letter-spacing:3px;color:var(--gold);margin:0 0 10px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.card h2 .src{float:right;font-size:11px;letter-spacing:0;color:#9a8a6a;font-weight:normal}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.flabel{font-size:14px;color:var(--gold);min-width:44px}
+select,input,button{font-family:inherit;font-size:15px}
+select,input{border:1px solid var(--line);border-radius:5px;background:#fff;padding:4px 6px;color:var(--ink)}
+.btn{border:none;border-radius:6px;background:var(--accent);color:#fff;padding:6px 16px;cursor:pointer;letter-spacing:2px}
+.btn.alt{background:var(--gold)}
+.btn.sm{font-size:12px;padding:3px 10px;letter-spacing:1px}
+.tog button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 12px;cursor:pointer}
+.tog button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.note{font-size:12px;color:var(--gold);line-height:1.8}
+.manual{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.manual .mp{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--gold)}
+.manual select{font-size:16px;padding:3px}
+/* 命盤 */
+table.chart{width:100%;border-collapse:collapse;text-align:center;table-layout:fixed}
+table.chart th,table.chart td{border:1px solid var(--line);padding:5px 3px;vertical-align:middle}
+table.chart th{background:var(--line2);color:#fff;font-weight:normal;letter-spacing:2px;font-size:13px}
+table.chart td.rh{background:var(--soft);color:var(--gold);font-size:12px;width:76px}
+.big{font-size:30px;line-height:1.1;font-weight:bold}
+.tg{font-size:13px;color:var(--kong);font-weight:bold}
+.mini{font-size:11px;color:#7a6a50}
+.el-木{color:var(--mu)}.el-火{color:var(--huo)}.el-土{color:var(--tu)}.el-金{color:var(--jin)}.el-水{color:var(--shui)}
+.g0{background:#e5f4e4}.g1{background:#eef7e2}.g2{background:#f7f3e6}.g3{background:#fbecdf}.g4{background:#fbe4e4}
+.hid{font-size:12px;line-height:1.7;text-align:left;padding-left:6px!important}
+.hid .lv{display:inline-block;width:16px;color:#9a8a6a;font-size:10px}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:0 5px;margin:1px;color:#fff;line-height:1.6}
+.t-kong{background:var(--kong)}.t-he{background:#0d7a86}.t-chong{background:#c2410c}.t-xing{background:#8a3a5b}.t-hai{background:#7a6a50}
+.t-good{background:var(--good)}.t-bad{background:var(--bad)}.t-mid{background:#9a8a6a}.t-ma{background:#3a6b8a}.t-tao{background:#c25b8a}.t-ku{background:#a67c2e}
+.score{font-weight:bold}.pos{color:var(--good)}.neg{color:var(--bad)}
+.sumbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sumbox div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.sumbox .k{font-size:12px;color:var(--gold)}.sumbox .v{font-size:18px;font-weight:bold;margin-top:2px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+table.t th{background:var(--soft);color:var(--gold);font-weight:normal}
+table.t td.c{text-align:center}
+table.t tr.now td{background:#eef7ee}
+.verdict-good{color:var(--good);font-weight:bold}.verdict-bad{color:var(--bad);font-weight:bold}.verdict-mid{color:#8a7a5a}
+.warn{background:#fdf1e6;border:1px solid #e3b38a;border-radius:6px;padding:6px 10px;font-size:12.5px;margin:6px 0;color:#8a4f00}
+.kongbox{border:2px solid var(--kong);border-radius:10px;background:#f7f3fc}
+.kongbox h2{color:var(--kong)}
+.kq{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.kq div{background:#fff;border:1px solid #cdbbe6;border-radius:8px;padding:8px 12px}
+.kq .v{font-size:22px;font-weight:bold;color:var(--kong);letter-spacing:4px}
+ul.ls{margin:4px 0 4px 18px;padding:0;font-size:13.5px;line-height:1.9}
+.empty{color:#aaa;font-size:13px}
+.toolbar{text-align:center;margin-top:16px}
+@media print{.toolbar,#inputCard .btn{display:none}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>八字命盤｜周老師版</h1>
+<div class="sub">依周映君老師「八字卜卦人生解惑課」教材 01～15 的規則推算</div>
+<div class="steps">
+  <span><b>1</b>排盤・節氣</span><span><b>2</b>五行藏干</span><span><b>3</b>旺衰</span><span><b>4</b>地支關係</span>
+  <span><b>★</b>空亡</span><span><b>5</b>強弱速算</span><span><b>6</b>十神</span><span><b>7</b>八正格</span><span><b>8</b>大運流年</span>
+</div>
+
+<section class="card" id="inputCard">
+  <h2>出生資料<span class="src">教材 01、02</span></h2>
+  <div class="frow"><span class="flabel">性別</span>
+    <span class="tog" id="genderTog"><button type="button" class="on" data-v="男">男</button><button type="button" data-v="女">女</button></span>
+    <span class="flabel" style="margin-left:14px">姓名</span><input id="name" placeholder="可不填" style="width:120px">
+  </div>
+  <div class="frow"><span class="flabel">國曆</span>
+    <button type="button" class="btn sm alt" id="eraBtn">民國</button>
+    <span id="yearSlot"></span><span class="mini">年</span>
+    <select id="gMonth"></select><span class="mini">月</span>
+    <select id="gDay"></select><span class="mini">日</span>
+    <select id="shichen">
+      <option value="">時辰（請選）</option>
+      <option value="z0">早子時 00–01</option><option value="1">丑時 01–03</option><option value="2">寅時 03–05</option>
+      <option value="3">卯時 05–07</option><option value="4">辰時 07–09</option><option value="5">巳時 09–11</option>
+      <option value="6">午時 11–13</option><option value="7">未時 13–15</option><option value="8">申時 15–17</option>
+      <option value="9">酉時 17–19</option><option value="10">戌時 19–21</option><option value="11">亥時 21–23</option>
+      <option value="z1">晚子時 23–24</option>
+    </select>
+    <button type="button" class="btn" id="paiBtn">排盤</button>
+  </div>
+  <div class="frow"><span class="flabel">農曆</span><span id="nongOut" class="note">（排盤後自動顯示）</span></div>
+  <div class="frow" style="margin-top:10px"><span class="flabel">或直接選八字</span>
+    <div class="manual" id="manual"></div>
+  </div>
+  <div class="note" id="calcNote"></div>
+</section>
+
+<section class="card">
+  <h2>命盤<span class="src">01 六十甲子、02 節氣、09 十神、12 地支藏干</span></h2>
+  <div id="chartOut"><div class="empty">請先排盤，或直接選擇四柱干支。</div></div>
+  <div class="note" id="jieqiOut" style="margin-top:8px"></div>
+</section>
+
+<section class="card">
+  <h2>命局總結</h2>
+  <div id="summaryOut"><div class="empty">—</div></div>
+</section>
+
+<section class="card kongbox">
+  <h2>空亡（旬空）<span class="src">教材 01 底層邏輯（二）、07 空亡對照表</span></h2>
+  <div id="kongOut"><div class="empty">—</div></div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>第三層　旺衰<span class="src">教材 04、05</span></h2>
+    <div id="wangOut"><div class="empty">—</div></div>
+  </section>
+  <section class="card">
+    <h2>第四層　地支關係<span class="src">教材 06</span></h2>
+    <div id="relOut"><div class="empty">—</div></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>第五層　日主強弱速算<span class="src">教材 08（CH4-1）</span></h2>
+  <div id="scoreOut"><div class="empty">—</div></div>
+</section>
+
+<section class="card">
+  <h2>第七層　八正格<span class="src">教材 10</span></h2>
+  <div id="geOut"><div class="empty">—</div></div>
+</section>
+
+<section class="card">
+  <h2>第八層　大運<span class="src">教材 11～15</span>
+    <button type="button" class="btn sm alt" id="dirBtn" style="float:right;margin-right:8px;display:none">改為逆排</button></h2>
+  <div id="dayunOut"><div class="empty">—</div></div>
+</section>
+
+<section class="card">
+  <h2>流年（今年起三年）<span class="src">教材 11～15</span></h2>
+  <div id="lnOut"><div class="empty">—</div></div>
+</section>
+
+<div class="toolbar"><button type="button" class="btn alt" onclick="try{window.print()}catch(e){}">列印 / 存 PDF（下載成檔案開啟時可用）</button>
+<button type="button" class="btn alt" id="clearBtn">清空重填</button></div>
+<div class="note" style="text-align:center;margin-top:10px">本表把教材的查表與計分步驟自動化，結果僅供學習對照；教材之間說法不一致處會標出提醒。</div>
+</div>
+<script>
+var lunarInfo=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520];
+var GAN=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+var ZHI=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+var CN_MONTH=["","正","二","三","四","五","六","七","八","九","十","冬","臘"];
+var CN_DAY=["","初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+"十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+"廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+
+function leapMonth(y){return lunarInfo[y-1900]&0xf;}
+function leapDays(y){return leapMonth(y)?((lunarInfo[y-1900]&0x10000)?30:29):0;}
+function monthDays(y,m){return (lunarInfo[y-1900]&(0x10000>>m))?30:29;}
+function lYearDays(y){var i,s=348;for(i=0x8000;i>0x8;i>>=1)s+=(lunarInfo[y-1900]&i)?1:0;return s+leapDays(y);}
+
+// 國曆 → 農曆（含閏月）
+function solar2lunar(y,m,d){
+  var base=Date.UTC(1900,0,31),obj=Date.UTC(y,m-1,d);
+  var offset=Math.round((obj-base)/86400000);
+  var temp=0,ly=1900;
+  for(ly=1900;ly<2101&&offset>0;ly++){temp=lYearDays(ly);offset-=temp;}
+  if(offset<0){offset+=temp;ly--;}
+  var leap=leapMonth(ly),isLeap=false,lm;
+  for(lm=1;lm<13&&offset>0;lm++){
+    if(leap>0&&lm==(leap+1)&&isLeap==false){--lm;isLeap=true;temp=leapDays(ly);}
+    else{temp=monthDays(ly,lm);}
+    if(isLeap==true&&lm==(leap+1))isLeap=false;
+    offset-=temp;
+  }
+  if(offset==0&&leap>0&&lm==leap+1){if(isLeap){isLeap=false;}else{isLeap=true;--lm;}}
+  if(offset<0){offset+=temp;--lm;}
+  return {year:ly,month:lm,day:offset+1,isLeap:isLeap};
+}
+function lunarStr(o){return "農曆 "+o.year+" 年 "+(o.isLeap?'<span class="leap">閏</span>':"")+CN_MONTH[o.month]+"月"+CN_DAY[o.day];}
+
+// 干支
+function offsetDays(y,m,d){return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1900,0,1))/86400000);}
+function dayGZidx(y,m,d){return ((offsetDays(y,m,d)+10)%60+60)%60;}   // 1900-01-01=甲戌(10)
+function gz(idx){return GAN[idx%10]+ZHI[idx%12];}
+
+// ===== 太陽視黃經：截斷 VSOP87D（精度約 1 分鐘），逐一反解各節氣時刻 =====
+var VS_L0=[[175347046,0,0],[3341656,4.6692568,6283.07585],[34894,4.6261,12566.1517],
+[3497,2.7441,5753.3849],[3418,2.8289,3.5231],[3136,3.6277,77713.7715],
+[2676,4.4181,7860.4194],[2343,6.1352,3930.2097],[1324,0.7425,11506.7698],
+[1273,2.0371,529.691],[1199,1.1096,1577.3435],[990,5.233,5884.927],
+[902,2.045,26.298],[857,3.508,398.149],[780,1.179,5223.694],
+[753,2.533,5507.553],[505,4.583,18849.228],[492,4.205,775.523],
+[357,2.92,0.067],[317,5.849,11790.629],[284,1.899,796.298],
+[271,0.315,10977.079],[243,0.345,5486.778],[206,4.806,2544.314],
+[205,1.869,5573.143],[202,2.458,6069.777],[156,0.833,213.299],
+[132,3.411,2942.463],[126,1.083,20.775],[115,0.645,0.98],
+[103,0.636,4694.003],[102,0.976,15720.839],[102,4.267,7.114],
+[99,6.21,2146.17],[98,0.68,155.42],[86,5.98,161000.69],
+[85,1.3,6275.96],[85,3.67,71430.7],[80,1.81,17260.15],
+[79,3.04,12036.46],[75,1.76,5088.63],[74,3.5,3154.69],
+[74,4.68,801.82],[70,0.83,9437.76],[62,3.98,8827.39],
+[61,1.82,7084.9],[57,2.78,6286.6],[56,4.39,14143.5],
+[56,3.47,6279.55],[52,0.19,12139.55],[52,1.33,1748.02],
+[51,0.28,5856.48],[49,0.49,1194.45],[41,5.37,8429.24],
+[41,2.4,19651.05],[39,6.17,10447.39],[37,6.04,10213.29],
+[37,2.57,1059.38],[36,1.71,2352.87],[36,1.78,6812.77],
+[33,0.59,17789.85],[30,0.44,83996.85],[30,2.74,1349.87],[25,3.16,4690.48]];
+var VS_L1=[[628331966747,0,0],[206059,2.678235,6283.07585],[4303,2.6351,12566.1517],
+[425,1.59,3.523],[119,5.796,26.298],[109,2.966,1577.344],
+[93,2.59,18849.23],[72,1.14,529.69],[68,1.87,398.15],
+[67,4.41,5507.55],[59,2.89,5223.69],[56,2.17,155.42],
+[45,0.4,796.3],[36,0.47,775.52],[29,2.65,7.11],
+[21,5.34,0.98],[19,1.85,5486.78],[19,4.97,213.3],
+[17,2.99,6275.96],[16,0.03,2544.31],[16,1.43,2146.17],
+[15,1.21,10977.08],[12,2.83,1748.02],[12,3.26,5088.63],
+[12,5.27,1194.45],[12,2.08,4694],[11,0.77,553.57],
+[10,1.3,6286.6],[10,4.24,1349.87],[9,2.7,242.73],
+[9,5.64,951.72],[8,5.3,2352.87],[6,2.65,9437.76],[6,4.67,4690.48]];
+var VS_L2=[[52919,0,0],[8720,1.0721,6283.0758],[309,0.867,12566.152],
+[27,0.05,3.52],[16,5.19,26.3],[16,3.68,155.42],
+[10,0.76,18849.23],[9,2.06,77713.77],[7,0.83,775.52],
+[5,4.66,1577.34],[4,1.03,7.11],[4,3.44,5573.14],
+[3,5.14,796.3],[3,6.05,5507.55],[3,1.19,242.73],
+[3,6.12,529.69],[3,0.31,398.15],[3,2.28,553.57],[2,4.38,5223.69],[2,3.75,0.98]];
+var VS_L3=[[289,5.844,6283.076],[35,0,0],[17,5.49,12566.15],[3,5.2,155.42],[1,4.72,3.52],[1,5.3,18849.23],[1,5.97,242.73]];
+var VS_L4=[[114,3.142,0],[8,4.13,6283.08],[1,3.84,12566.15]];
+var VS_L5=[[1,3.14,0]];
+function vsSeries(t,tau){var s=0;for(var i=0;i<t.length;i++)s+=t[i][0]*Math.cos(t[i][1]+t[i][2]*tau);return s;}
+function sunLon(jde){ // 入參為力學時 JDE
+  var tau=(jde-2451545.0)/365250.0;
+  var L=(vsSeries(VS_L0,tau)+vsSeries(VS_L1,tau)*tau+vsSeries(VS_L2,tau)*tau*tau+vsSeries(VS_L3,tau)*tau*tau*tau+vsSeries(VS_L4,tau)*Math.pow(tau,4)+vsSeries(VS_L5,tau)*Math.pow(tau,5))*1e-8;
+  var sun=L*180/Math.PI+180; // 太陽地心黃經
+  var T=(jde-2451545.0)/36525.0;
+  sun-=0.09033/3600; // FK5
+  var om=(125.04452-1934.136261*T)*Math.PI/180;
+  var Ls=(280.4665+36000.7698*T)*Math.PI/180;
+  var Lm=(218.3165+481267.8813*T)*Math.PI/180;
+  var dpsi=(-17.20*Math.sin(om)-1.32*Math.sin(2*Ls)-0.23*Math.sin(2*Lm)+0.21*Math.sin(2*om))/3600; // 章動
+  sun+=dpsi-20.4898/3600; // 光行差
+  return ((sun%360)+360)%360;
+}
+function jdFromYMD(y,m,d,hour){
+  if(m<=2){y-=1;m+=12;}
+  var A=Math.floor(y/100),B=2-A+Math.floor(A/4);
+  return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5+(hour||0)/24;
+}
+function deltaT(y){var t=(y-2000)/100;return (62.92+32.217*t+55.89*t*t)/86400;} // ΔT(日)，近似
+// 反解某目標黃經、離 refLocalJD 最近之交節（回傳當地 JD）
+function termNear(Y,refLocalJD,targetLon){
+  var jde=refLocalJD-8/24+deltaT(Y);
+  for(var i=0;i<9;i++){var L=sunLon(jde);var dL=(((targetLon-L)%360)+540)%360-180;jde+=dL*(365.2422/360);}
+  return jde-deltaT(Y)+8/24;
+}
+function solarTermLocalJD(Y,termIdx){ // termIdx 0=小寒…,2=立春
+  var seed=[[1,6],[1,20],[2,4],[2,19],[3,6],[3,21],[4,5],[4,20],[5,6],[5,21],[6,6],[6,21],
+            [7,7],[7,23],[8,8],[8,23],[9,8],[9,23],[10,8],[10,24],[11,7],[11,22],[12,7],[12,22]];
+  var target=(285+15*termIdx)%360;
+  return termNear(Y,jdFromYMD(Y,seed[termIdx][0],seed[termIdx][1],12),target);
+}
+// 十二節（月柱起點）：名稱、黃經
+var JIE=[["立春",315],["驚蟄",345],["清明",15],["立夏",45],["芒種",75],["小暑",105],
+["立秋",135],["白露",165],["寒露",195],["立冬",225],["大雪",255],["小寒",285]];
+
+// 綜合排四柱（時支 hourBranch 0=子…；isLateZi=晚子時；hourClock=出生時鐘點，供交節比對）
+function fourPillars(y,m,d,hourBranch,isLateZi,hourClock){
+  if(hourClock==null)hourClock=12; // 未選時辰以中午估
+  var localJD=jdFromYMD(y,m,d,hourClock); // 以實際出生時辰比對節氣
+  var lichun=solarTermLocalJD(y,2);
+  var effY=(localJD<lichun)?y-1:y;
+  var yIdx=((effY-4)%60+60)%60,yGan=yIdx%10;
+  var Lin=sunLon(localJD-8/24+deltaT(y));
+  var mOrder=Math.floor(((((Lin-315)%360)+360)%360)/30);
+  var mBranch=(mOrder+2)%12;
+  var firstStem=(yGan%5*2+2)%10;
+  var mGan=(firstStem+mOrder)%10;
+  var dIdx=dayGZidx(y,m,d),dGan=dIdx%10;
+  var stemForHour=isLateZi?((dIdx+1)%10):dGan;
+  var hGan=(stemForHour%5*2+hourBranch)%10;
+  // 本月起始之節（供顯示核對）
+  var jieName=JIE[mOrder][0];
+  var jieJD=termNear(y,localJD,JIE[mOrder][1]);
+  return {
+    year:GAN[yIdx%10]+ZHI[yIdx%12],
+    month:GAN[mGan]+ZHI[mBranch],
+    day:gz(dIdx),
+    hour:GAN[hGan]+ZHI[hourBranch],
+    effYear:effY, gz:gz(yIdx),
+    lichunJD:lichun, jieName:jieName, jieJD:jieJD
+  };
+}
+// JD → 當地日期時間字串
+function jdToStr(jd){
+  var z=jd+0.5,Z=Math.floor(z),F=z-Z,A=Z;
+  if(Z>=2299161){var a=Math.floor((Z-1867216.25)/36524.25);A=Z+1+a-Math.floor(a/4);}
+  var B=A+1524,C=Math.floor((B-122.1)/365.25),D=Math.floor(365.25*C),E=Math.floor((B-D)/30.6001);
+  var day=B-D-Math.floor(30.6001*E)+F,mo=(E<14)?E-1:E-13,yr=(mo>2)?C-4716:C-4715;
+  var dd=Math.floor(day),hf=(day-dd)*24,hh=Math.floor(hf),mm=Math.round((hf-hh)*60);
+  if(mm==60){mm=0;hh++;}
+  function p(n){return (n<10?'0':'')+n;}
+  return yr+'-'+p(mo)+'-'+p(dd)+' '+p(hh)+':'+p(mm);
+}
+
+
+/* ===================== 周老師教材資料 ===================== */
+var GAN_EL={甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'};
+var ZHI_EL={子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水'};
+var SHENG={木:'火',火:'土',土:'金',金:'水',水:'木'};   // A 生 SHENG[A]
+var KE={木:'土',土:'水',水:'火',火:'金',金:'木'};      // A 剋 KE[A]
+// 12 地支藏干速查表（主氣・中氣・餘氣）
+var HIDDEN={子:'癸',丑:'己癸辛',寅:'甲丙戊',卯:'乙',辰:'戊乙癸',巳:'丙庚戊',午:'丁己',未:'己丁乙',申:'庚壬戊',酉:'辛',戌:'戊辛丁',亥:'壬甲'};
+var ZHI_GROUP={子:'四正',午:'四正',卯:'四正',酉:'四正',寅:'四生',申:'四生',巳:'四生',亥:'四生',辰:'四庫',戌:'四庫',丑:'四庫',未:'四庫'};
+var TRAIT={甲:'領導驅動・主動前進',乙:'靈活協調・柔韌生長',丙:'外放傳播・照亮全場',丁:'細膩專注・深度熱情',戊:'承載穩定・能容萬物',
+  己:'務實培育・細膩執行',庚:'果斷變革・執行力強',辛:'精緻完美・敏銳挑剔',壬:'流動格局・深不可測',癸:'細膩滲透・機動靈敏'};
+var LV=['主','中','餘'];
+var SEASON={寅:'春',卯:'春',巳:'夏',午:'夏',申:'秋',酉:'秋',亥:'冬',子:'冬',辰:'四季',未:'四季',戌:'四季',丑:'四季'};
+var SEASON_EL={春:'木',夏:'火',秋:'金',冬:'水',四季:'土'};
+var GRADES=['最強','次強','平','次弱','最弱'],TRAD=['旺','相','休','囚','死'];
+var STAR={'亥春':'藏甲木當旺，甲木借亥為源頭仍有補充力','寅夏':'藏丙火當令，相當活躍','巳秋':'外囚內旺：巳火受壓，內藏庚金得令',
+  '申秋':'庚金旺、藏壬水次強，金水雙強，秋月最厚實的地支','丑冬':'藏癸水當旺，實際高於普通次弱','辰春':'藏乙木當旺，表死內有生機',
+  '辰冬':'藏癸水旺，內部水氣補充、有韌性','未夏':'藏丁火最強，土火互補，夏月四土支中最厚','戌夏':'藏丁火旺，實際接近最強','戌秋':'藏辛金旺，實際接近次強'};
+var KOUJUE={春:['春驚清','「春」天受「驚」嚇一跳，「輕（清）」鬆跳起來','立春・驚蟄・清明'],夏:['夏芒暑','「夏」天太「忙（芒）」，忙到有點「小」中「暑」','立夏・芒種・小暑'],
+  秋:['秋白露','「秋」天一早踩到「白露」，冷到打「寒」顫','立秋・白露・寒露'],冬:['冬雪寒','「冬」天下了「大雪」，覺得有點「小寒」冷','立冬・大雪・小寒']};
+var MONTH_SEASON={寅:'春',卯:'春',辰:'春',巳:'夏',午:'夏',未:'夏',申:'秋',酉:'秋',戌:'秋',亥:'冬',子:'冬',丑:'冬'};
+var XINGREN={木:'高挑修長、臉型偏長、有氣質有稜角，像大樹挺直站立',火:'眼大有神、整體明亮有活力、講話快動作快，給人熱情感',
+  土:'圓潤穩重、臉比較圓潤、身材厚實踏實，讓人覺得安心',金:'精緻俐落、五官輪廓分明、皮膚偏白、整體乾淨俐落',水:'靈動柔軟、眼睛圓圓靈動、身材比較柔軟、表情變化多'};
+// 06 地支關係
+var LIUHE={子丑:'土',寅亥:'木',卯戌:'火',辰酉:'金',巳申:'水',午未:'火'};
+var SANHE=[['申子辰','水'],['亥卯未','木'],['寅午戌','火'],['巳酉丑','金']];
+var FANG=[['亥子丑','水','北方'],['寅卯辰','木','東方'],['巳午未','火','南方'],['申酉戌','金','西方']];
+var CHONG=['子午','丑未','寅申','卯酉','辰戌','巳亥'];
+var XING={寅巳:'無恩之刑',巳申:'無恩之刑',寅申:'無恩之刑',丑戌:'恃勢之刑',戌未:'恃勢之刑',丑未:'恃勢之刑',子卯:'無禮之刑'};
+var ZIXING='辰午酉亥';
+var HAI=['子未','丑午','寅巳','卯辰','申亥','酉戌'];
+// 08 計分權重
+var POS=['yG','yZ','mG','mZ','dG','dZ','hG','hZ'];
+var POS_LBL={yG:'年干',yZ:'年支',mG:'月干',mZ:'月支',dG:'日干',dZ:'日支',hG:'時干',hZ:'時支'};
+var W={yG:5,mG:5,hG:5,yZ:10,mZ:40,dZ:15,hZ:10};
+var TG_CAT={比肩:'比劫',劫財:'比劫',正印:'印',偏印:'印',食神:'食傷',傷官:'食傷',正財:'財',偏財:'財',正官:'官殺',七殺:'官殺'};
+// 10 八正格速查表（月支 × 日主 甲～癸）
+var GE_TBL={子:'正印 偏印 正官 七殺 正財 偏財 傷官 食神 陽刃 建祿',丑:'正財 偏財 傷官 食神 劫財 建祿 正印 偏印 正官 七殺',
+  寅:'建祿 月劫 偏印 正印 七殺 正官 偏財 正財 食神 傷官',卯:'陽刃 建祿 正印 偏印 正官 七殺 正財 偏財 傷官 食神',
+  辰:'偏財 正財 食神 傷官 建祿 月劫 偏印 正印 七殺 正官',巳:'食神 傷官 建祿 月劫 偏印 正印 七殺 正官 偏財 正財',
+  午:'傷官 食神 陽刃 建祿 陽刃 偏印 正官 七殺 正財 偏財',未:'正財 偏財 傷官 食神 劫財 建祿 正印 偏印 正官 七殺',
+  申:'七殺 正官 偏財 正財 食神 傷官 建祿 月劫 偏印 正印',酉:'正官 七殺 正財 偏財 傷官 食神 陽刃 建祿 正印 偏印',
+  戌:'偏財 正財 食神 傷官 建祿 月劫 偏印 正印 七殺 正官',亥:'偏印 正印 七殺 正官 偏財 正財 食神 傷官 建祿 月劫'};
+var TOU={丑:'己辛癸',寅:'甲丙戊',辰:'戊乙癸',巳:'丙庚戊',午:'丁己',未:'己乙丁',申:'庚壬戊',戌:'戊辛丁'}; // 粗體月支：首字＝不透時之本氣
+// 11 八正格大運速查表
+var T11={
+ 食神格:{強:{use:['財'],ji:['印'],ut:'財運・才華直接變現',jt:'印運・頭腦打結不動'},弱:{use:['印'],ji:['財'],ut:'印運・補足能量再出發',jt:'財運・才華榨乾撐不住'}},
+ 傷官格:{強:{use:['財'],ji:['印'],ut:'財運・鬼才能量有出口',jt:'印運・衝動被壓著跑'},弱:{use:['印'],ji:['官殺'],ut:'印運・修練後才能爆發',jt:'官運・叛逆碰牆處處卡'}},
+ 正財格:{強:{use:['官殺'],ji:['比劫'],ut:'官運・財富穩固有地位',jt:'比劫運・財被搶散不聚'},弱:{use:['印','比劫'],ji:['財','官殺'],ut:'印比運・站穩才能守財',jt:'財官運・擔不住反而垮'}},
+ 偏財格:{強:{use:['食傷'],ji:['比劫'],ut:'食傷運・廣撒財路豐收',jt:'比劫運・搭檔變競爭對手'},弱:{use:['比劫'],ji:['財'],ut:'比劫運・有人幫扶才能衝',jt:'財運・跑太快沒本錢接'}},
+ 正印格:{強:{use:['官殺'],ji:['印'],ut:'官運・受重用名聲大漲',jt:'印運・過補變懶散難前進'},弱:{use:['印','比劫'],ji:['財'],ut:'印比運・穩定後才能發光',jt:'財運・智慧消耗換不到錢'}},
+ 偏印格:{強:{use:['財','官殺'],ji:['印'],ut:'財官運・專業能力真變現',jt:'印運・越補越孤僻難突破'},弱:{use:['比劫','印'],ji:['財'],ut:'比劫印運・先充電再亮相',jt:'財運・矛盾內耗白費力'}},
+ 正官格:{強:{use:['財','印'],ji:['食傷'],ut:'財印運・升遷順水推舟',jt:'傷官運・頂撞上司壞名聲'},弱:{use:['印','比劫'],ji:['官殺','財'],ut:'印比運・先強身再接責任',jt:'官財運・壓力過重扛不起'}},
+ 七殺格:{強:{use:['食傷'],ji:['印'],ut:'食傷運・以攻代守制住殺',jt:'印運・壓力擋不住反受困'},弱:{use:['印','比劫'],ji:['財'],ut:'印比運・有靠山壓力才化解',jt:'財運・雪上加霜承壓崩盤'}}
+};
+var T11_LUREN={強:{use:['食傷','財','官殺'],ji:['印','比劫'],ut:'洩、耗、剋之運',jt:'生、扶之運'},弱:{use:['印','比劫'],ji:['食傷','財','官殺'],ut:'生、扶之運',jt:'洩、耗、剋之運'}};
+// 12～15 各格大運行動速查表
+var ACT={
+ 食神格:{財:'主動定價、推出作品',印:'整理作品集、深化技術',官殺:'在限制裡精進，不額外發展其他事件'},
+ 傷官格:{財:'主動找舞台、跨界、新管道',印:'深化學習、整理作品系統',官殺:'管住嘴，避開主動衝突'},
+ 正財格:{財:'讓貢獻被看見、爭長期機會、談薪水',比劫:'守住根基，合約說清楚',_平:'平運：整頓財務結構'},
+ 偏財格:{食傷:'開拓新財源、靠人脈帶機會',比劫:'守住現有，整理帳目堵漏洞',官殺:'穩固財源，深化不擴張'},
+ 正印格:{官殺:'身弱｜接住資源、選最重要的一個做好',財:'身強｜把知識專業推出去，爭取升遷加薪',比劫:'身弱｜底氣回來，把基礎打扎實',食傷:'身強｜輸出管道開，把累積的往外說'},
+ 偏印格:{官殺:'身弱｜貴人出現，主動去找想接觸的資源',財:'身強｜財剋印讓偏印平衡，深耕成果往外提案',比劫:'身弱｜底氣回來，但注意往外連結，別更孤立',食傷:'身強｜深度專業做成可以教、可以分享的形式'},
+ 正官格:{財:'身強｜主動爭取職位跟條件，開口成功率高',印:'身弱｜貴人出現，認真進修學習',比劫:'身弱｜終於有底氣，選最重要的一件事啟動'},
+ 七殺格:{財:'身強｜方向對有大突破，但要踩煞車',食傷:'身強｜衝勁有方向，主動出去推突破計畫；身弱｜集中力氣在最關鍵的一件事',印:'身弱｜壓力緩，深化學習，累積等待',比劫:'身弱｜底氣回來，選最重要的一件事'}
+};
+var RATE={印:{官殺:{強:'慎',弱:'好'},財:{強:'好',弱:'辛苦'},比劫:{強:'慎',弱:'穩'},食傷:{強:'好',弱:'視情況'}},
+  官殺:{財:{強:'好',弱:'謹慎'},印:{強:'整頓',弱:'好'},比劫:{強:'慎',弱:'穩'}}};
+var GROUP_NOTE={食傷:{強:'財運大步推進，身強撐得住多條線發展',弱:'同樣時機，節奏放穩，專注執行一件事',extra:'驛馬＋空亡：評估大運一起看'},
+  財:{強:'用神運大步推進，多條線撐得住',弱:'同樣時機，選精準、有意識留住財',extra:'財庫＋桃花：評估大運一起看'}};
+// 傳統神煞（教材提到但未附表，採常見查法）
+var YIMA={申:'寅',子:'寅',辰:'寅',寅:'申',午:'申',戌:'申',巳:'亥',酉:'亥',丑:'亥',亥:'巳',卯:'巳',未:'巳'};
+var TAOHUA={申:'酉',子:'酉',辰:'酉',寅:'卯',午:'卯',戌:'卯',巳:'午',酉:'午',丑:'午',亥:'子',卯:'子',未:'子'};
+var CAIKU={木:'未',火:'戌',金:'丑',水:'辰',土:'辰戌'}; // 財之庫
+
+/* ===================== 基本函式 ===================== */
+function gzIndexOf(s){var g=GAN.indexOf(s[0]),z=ZHI.indexOf(s[1]);for(var n=0;n<60;n++)if(n%10===g&&n%12===z)return n;return -1;}
+function yyGan(g){return GAN.indexOf(g)%2===0?'陽':'陰';}
+function yyZhi(z){return ZHI.indexOf(z)%2===0?'陽':'陰';}
+function tenGod(day,t){
+  var ed=GAN_EL[day],ex=GAN_EL[t];if(!ed||!ex)return '';
+  var same=(GAN.indexOf(day)%2)===(GAN.indexOf(t)%2);
+  if(ex===ed)return same?'比肩':'劫財';
+  if(SHENG[ex]===ed)return same?'偏印':'正印';
+  if(SHENG[ed]===ex)return same?'食神':'傷官';
+  if(KE[ed]===ex)return same?'偏財':'正財';
+  if(KE[ex]===ed)return same?'七殺':'正官';
+  return '';
+}
+function tgOfZhi(day,z){return tenGod(day,(HIDDEN[z]||'').charAt(0));}
+function gradeIdx(el,sEl){if(el===sEl)return 0;if(SHENG[sEl]===el)return 1;if(SHENG[el]===sEl)return 2;if(KE[el]===sEl)return 3;return 4;}
+function elSpan(el,t){return '<span class="el-'+el+'">'+(t||el)+'</span>';}
+function kongOf(gz){var i=gzIndexOf(gz);if(i<0)return '';var b=(i-i%10)%12;return ZHI[(b+10)%12]+ZHI[(b+11)%12];}
+function xunOf(gz){var i=gzIndexOf(gz);if(i<0)return '';return '甲'+ZHI[(i-i%10)%12]+'旬';}
+function pk(a,b,obj){return obj[a+b]!==undefined?obj[a+b]:obj[b+a];}
+function inL(a,b,l){return l.indexOf(a+b)>=0||l.indexOf(b+a)>=0;}
+function pairRels(a,b){
+  var r=[];if(!a||!b)return r;
+  if(a===b){if(ZIXING.indexOf(a)>=0)r.push({t:'自刑',c:'xing'});return r;}
+  var h=pk(a,b,LIUHE);if(h)r.push({t:'六合（合'+h+'）',c:'he'});
+  SANHE.forEach(function(s){if(s[0].indexOf(a)>=0&&s[0].indexOf(b)>=0)r.push({t:'三合'+s[1]+'局',c:'he'});});
+  FANG.forEach(function(s){if(s[0].indexOf(a)>=0&&s[0].indexOf(b)>=0)r.push({t:'方會（'+s[2]+s[1]+'）',c:'he'});});
+  if(inL(a,b,CHONG))r.push({t:'六沖',c:'chong'});
+  var x=pk(a,b,XING);if(x)r.push({t:'刑（'+x+'）',c:'xing'});
+  if(inL(a,b,HAI))r.push({t:'六害',c:'hai'});
+  return r;
+}
+function tags(list){return list.map(function(x){return '<span class="tag t-'+x.c+'">'+x.t+'</span>';}).join('');}
+
+/* ===================== 介面初始化 ===================== */
+var yearMode='minguo',gender='男',birthCtx=null,jieInfo=null,dirOverride=null;
+function $(id){return document.getElementById(id);}
+function opts(arr,first){return (first?'<option value="">'+first+'</option>':'')+arr.map(function(x){return '<option>'+x+'</option>';}).join('');}
+function buildYear(){
+  if(yearMode==='minguo'){var s='<option value="">年</option>';for(var g=1;g<=188;g++)s+='<option value="'+g+'">'+g+'</option>';$('yearSlot').innerHTML='<select id="gYear">'+s+'</select>';}
+  else $('yearSlot').innerHTML='<input id="gYearCE" type="number" placeholder="西元年" style="width:100px">';
+}
+(function init(){
+  buildYear();
+  var m='<option value="">月</option>';for(var i=1;i<=12;i++)m+='<option>'+i+'</option>';$('gMonth').innerHTML=m;
+  var d='<option value="">日</option>';for(var j=1;j<=31;j++)d+='<option>'+j+'</option>';$('gDay').innerHTML=d;
+  var h='';[['y','年'],['m','月'],['d','日'],['h','時']].forEach(function(p){
+    h+='<span class="mp">'+p[1]+'<select id="'+p[0]+'G">'+opts(GAN,'干')+'</select><select id="'+p[0]+'Z">'+opts(ZHI,'支')+'</select></span>';});
+  $('manual').innerHTML=h;
+  POS.forEach(function(p){$(p).addEventListener('change',function(){
+    if(p.charAt(1)==='G')fixZhiOptions(p.charAt(0));
+    birthCtx=null;jieInfo=null;$('calcNote').innerHTML='手動選擇八字：沒有出生時刻，無法計算起運歲數與交節時間。';$('nongOut').textContent='—';
+    render();});});
+  $('eraBtn').onclick=function(){yearMode=(yearMode==='minguo')?'ce':'minguo';this.textContent=(yearMode==='minguo')?'民國':'西元';buildYear();};
+  $('paiBtn').onclick=paiPan;
+  $('genderTog').querySelectorAll('button').forEach(function(b){b.onclick=function(){
+    $('genderTog').querySelectorAll('button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');gender=b.getAttribute('data-v');dirOverride=null;render();};});
+  $('dirBtn').onclick=function(){dirOverride=(curDir()==='順')?'逆':'順';render();};
+  $('clearBtn').onclick=function(){POS.forEach(function(p){$(p).value='';});birthCtx=null;jieInfo=null;$('calcNote').innerHTML='';$('nongOut').textContent='（排盤後自動顯示）';render();};
+})();
+function fixZhiOptions(p){ // 陽干配陽支、陰干配陰支（01 組合規則）
+  var g=$(p+'G').value,z=$(p+'Z'),cur=z.value,par=g?GAN.indexOf(g)%2:null;
+  z.innerHTML=opts(ZHI.filter(function(x,i){return par===null||i%2===par;}),'支');
+  if(cur&&(par===null||ZHI.indexOf(cur)%2===par))z.value=cur;
+}
+function setPillar(p,gz){$(p+'G').value=gz?gz[0]:'';fixZhiOptions(p);$(p+'Z').value=gz?gz[1]:'';}
+function readYear(){
+  if(yearMode==='ce'){var v=parseInt(($('gYearCE')||{}).value,10);return isNaN(v)?null:v;}
+  var m=parseInt(($('gYear')||{}).value,10);return isNaN(m)?null:m+1911;
+}
+function paiPan(){
+  var yy=readYear(),mm=parseInt($('gMonth').value,10),dd=parseInt($('gDay').value,10),sc=$('shichen').value;
+  if(!yy||!mm||!dd){$('calcNote').innerHTML='<span style="color:#c0392b">請選擇出生年、月、日。</span>';return;}
+  var chk=new Date(Date.UTC(yy,mm-1,dd));if(chk.getUTCMonth()!==mm-1){$('calcNote').innerHTML='<span style="color:#c0392b">這個日期不存在。</span>';return;}
+  if(yy>=1900&&yy<=2100){var lo=solar2lunar(yy,mm,dd);$('nongOut').innerHTML=lunarStr(lo);}else $('nongOut').textContent='農曆換算僅支援西元 1900～2100';
+  var hb=0,late=false,hc=null,scName='未選時辰';
+  if(sc==='z0'){hb=0;hc=0.5;scName='早子時';}else if(sc==='z1'){hb=0;late=true;hc=23.5;scName='晚子時';}else if(sc!==''){hb=parseInt(sc,10);hc=hb*2;scName=ZHI[hb]+'時';}
+  var fp=fourPillars(yy,mm,dd,hb,late,hc);
+  setPillar('y',fp.year);setPillar('m',fp.month);setPillar('d',fp.day);setPillar('h',sc!==''?fp.hour:'');
+  birthCtx={y:yy,m:mm,d:dd,hour:hc};jieInfo={name:fp.jieName,jd:fp.jieJD,lichun:fp.lichunJD};dirOverride=null;
+  $('calcNote').innerHTML='西元 '+yy+'-'+mm+'-'+dd+'，'+scName+'。年柱以「立春」換年、月柱以「節」換月（不看農曆初一），以出生時辰比對交節時刻。'
+    +(sc===''?'<br>※ 未選時辰：時柱留空，強弱計分少了時干時支。':'')+(sc==='z1'?'<br>※ 晚子時：日柱記當日，時干以次日日干起。':'');
+  render();
+}
+
+/* ===================== 大運：方向、起運 ===================== */
+function natDir(){var yg=$('yG').value;if(!yg)return '順';var yang=yyGan(yg)==='陽';return ((yang&&gender==='男')||(!yang&&gender==='女'))?'順':'逆';}
+function curDir(){return dirOverride||natDir();}
+function qiyun(reverse){
+  if(!birthCtx)return null;
+  var b=birthCtx,birthJD=jdFromYMD(b.y,b.m,b.d,b.hour==null?12:b.hour);
+  var LON=[315,345,15,45,75,105,135,165,195,225,255,285],terms=[];
+  [b.y-1,b.y,b.y+1].forEach(function(Y){LON.forEach(function(l){terms.push(termNear(Y,jdFromYMD(Y,6,1,12),l));});});
+  terms.sort(function(a,c){return a-c;});
+  var nx=null,pv=null,i;for(i=0;i<terms.length;i++)if(terms[i]>birthJD){nx=terms[i];break;}
+  for(i=terms.length-1;i>=0;i--)if(terms[i]<birthJD){pv=terms[i];break;}
+  var days=reverse?(birthJD-pv):(nx-birthJD),yr=days/3,Y=Math.floor(yr),mo=Math.round((yr-Y)*12);if(mo>=12){Y++;mo-=12;}
+  return {xu:Y+1,Y:Y,mo:mo};
+}
+function currentYearGZ(){
+  var now=new Date(),Y=now.getFullYear();
+  var jd=jdFromYMD(Y,now.getMonth()+1,now.getDate(),now.getHours()+now.getMinutes()/60);
+  if(jd<solarTermLocalJD(Y,2))Y--;return Y;
+}
+
+/* ===================== 計算核心 ===================== */
+function readP(){var o={};POS.forEach(function(p){o[p]=$(p).value;});return o;}
+function computeScore(P,day){
+  var rows=[],cur={},log=[];
+  var seasonEl=P.mZ?SEASON_EL[SEASON[P.mZ]]:null;
+  ['yG','mG','hG','yZ','mZ','dZ','hZ'].forEach(function(p){var ch=P[p];if(!ch)return;
+    var tg=p.charAt(1)==='G'?tenGod(day,ch):tgOfZhi(day,ch),cat=TG_CAT[tg],s=(cat==='印'||cat==='比劫')?1:-1;
+    rows.push({p:p,ch:ch,tg:tg,cat:cat,base:s*W[p]});cur[p]=s*W[p];});
+  var step1=rows.reduce(function(a,r){return a+r.base;},0);
+  // STEP 1 加權：月支是比劫 → 其他比劫地支 ×2
+  var mCat=P.mZ?TG_CAT[tgOfZhi(day,P.mZ)]:null,bonus=0,weightCase=!P.mZ?'—':(mCat==='比劫'?'A':(mCat==='印'?'B':'C'));
+  if(mCat==='比劫')['yZ','dZ','hZ'].forEach(function(p){if(P[p]&&TG_CAT[tgOfZhi(day,P[p])]==='比劫'){bonus+=W[p];cur[p]*=2;log.push({k:'加權',t:POS_LBL[p]+P[p]+'（比劫）×2',d:W[p]});}});
+  var s1=step1+bonus;
+  // STEP 2 合化：三會 ×2.0 ＞ 三合 ×1.5 ＞ 六合 ×1.2，合化後依新五行重判正負
+  var dayEl=GAN_EL[day],used={},zs=['yZ','mZ','dZ','hZ'].filter(function(p){return P[p];}),he=[];
+  function elSign(el){return (el===dayEl||SHENG[el]===dayEl)?1:-1;}
+  function tryGroup(chars,mult,el,name){
+    var pick={};zs.forEach(function(p){var c=P[p];if(chars.indexOf(c)>=0&&!used[p]&&!pick[c])pick[c]=p;});
+    if(Object.keys(pick).length===3){var ps=Object.keys(pick).map(function(c){return pick[c];});ps.forEach(function(p){used[p]=1;});he.push({ps:ps,mult:mult,el:el,name:name});}
+  }
+  FANG.forEach(function(f){tryGroup(f[0],2.0,f[1],'三會（'+f[2]+f[1]+'）');});
+  SANHE.forEach(function(s){tryGroup(s[0],1.5,s[1],'三合'+s[1]+'局');});
+  for(var i=0;i<zs.length;i++)for(var j=i+1;j<zs.length;j++){var a=zs[i],b=zs[j];if(used[a]||used[b])continue;var el=pk(P[a],P[b],LIUHE);
+    if(el){used[a]=used[b]=1;he.push({ps:[a,b],mult:1.2,el:el,name:'六合（'+P[a]+P[b]+'合'+el+'）'});}}
+  var s2he=0;
+  he.forEach(function(h){h.ps.forEach(function(p){var nv=elSign(h.el)*Math.abs(cur[p])*h.mult,d=nv-cur[p];s2he+=d;
+    log.push({k:'合化',t:h.name+'：'+POS_LBL[p]+P[p]+' '+fmt(cur[p])+' → 合化為'+h.el+'（'+(elSign(h.el)>0?'正分':'負分')+'）×'+h.mult+' ＝ '+fmt(nv),d:d});cur[p]=nv;});});
+  // STEP 2 相沖：強方（月令同屬性／旺衰較高）×0.8、弱方 ×0.2
+  var fac={},chongL=[];
+  for(i=0;i<zs.length;i++)for(j=i+1;j<zs.length;j++){var x=zs[i],y=zs[j];if(!inL(P[x],P[y],CHONG))continue;
+    var gx=gradeIdx(ZHI_EL[P[x]],seasonEl),gy=gradeIdx(ZHI_EL[P[y]],seasonEl),fx,fy,tie=false;
+    if(gx<gy){fx=0.8;fy=0.2;}else if(gy<gx){fx=0.2;fy=0.8;}else{fx=fy=0.8;tie=true;}
+    fac[x]=Math.min(fac[x]||1,fx);fac[y]=Math.min(fac[y]||1,fy);
+    chongL.push(POS_LBL[x]+P[x]+'（'+GRADES[gx]+'）↔'+POS_LBL[y]+P[y]+'（'+GRADES[gy]+'）'+(tie?'　同級，兩邊暫以 ×0.8 計（教材未說明）':''));}
+  var s2ch=0;Object.keys(fac).forEach(function(p){var nv=cur[p]*fac[p],d=nv-cur[p];s2ch+=d;
+    log.push({k:'相沖',t:POS_LBL[p]+P[p]+' '+fmt(cur[p])+' ×'+fac[p]+(fac[p]===0.8?'（強方，傷輕）':'（弱方，傷重）')+' ＝ '+fmt(nv),d:d});cur[p]=nv;});
+  var net=Math.round((s1+s2he+s2ch)*10)/10;
+  var level=net>=16?'身強':(net<=-16?'身弱':'中和');
+  return {rows:rows,step1:step1,bonus:bonus,weightCase:weightCase,mCat:mCat,s1:s1,he:he,s2he:s2he,chongL:chongL,s2ch:s2ch,net:net,level:level,cur:cur,log:log,
+    read:(level==='中和')?(net>=0?'強':'弱'):(level==='身強'?'強':'弱')};
+}
+function fmt(n){n=Math.round(n*10)/10;return (n>0?'+':'')+n;}
+function computeGe(P,day){
+  var mz=P.mZ,mg=P.mG;if(!mz||!day)return null;
+  var base=GE_TBL[mz].split(' ')[GAN.indexOf(day)],how,name=base,touGan='';
+  if(TOU[mz]){
+    if(mg&&TOU[mz].indexOf(mg)>=0){touGan=mg;
+      if(mg===TOU[mz][0])how='月干透「'+mg+'」（本氣），依大表定格';
+      else{var t=tenGod(day,mg);name=t==='比肩'?'建祿':(t==='劫財'?'月劫':t);how='月干透「'+mg+'」（'+mz+'藏'+TOU[mz].split('').join('')+'），以透出之干定格';}
+    }else how=mz+'月藏干較雜（'+TOU[mz]+'），月干'+(mg||'—')+'未透，回歸本氣「'+TOU[mz][0]+'」';
+  }else how=mz+'月藏干單純，直接查大表';
+  var cat=TG_CAT[name],luren=!cat||['建祿','陽刃','月劫','劫財'].indexOf(name)>=0;
+  return {name:luren?'祿刃格（'+name+'）':name+'格',shen:name,group:luren?'祿刃':cat,how:how,luren:luren,key:luren?null:name+'格'};
+}
+function judge(ge,read,cat){
+  var tb=ge.luren?T11_LUREN[read]:T11[ge.key][read],v,cls;
+  if(tb.use.indexOf(cat)>=0){v='✦ 用神運';cls='good';}else if(tb.ji.indexOf(cat)>=0){v='✕ 忌神運';cls='bad';}else{v='○ 教材未列（平）';cls='mid';}
+  var act=(!ge.luren&&ACT[ge.key])?(ACT[ge.key][cat]||ACT[ge.key]._平||''):'';
+  if(act&&/身[強弱]｜/.test(act)){var segs=act.split('；'),mine=segs.filter(function(x){return x.indexOf('身'+read+'｜')===0;});
+    act=mine.length?mine.map(function(x){return x.replace(/^身[強弱]｜/,'');}).join('；'):'<span class="mini">（教材此格只列'+segs.map(function(x){return x.split('｜')[0];}).join('、')+'情形：'+segs.map(function(x){return x.split('｜')[1];}).join('；')+'）</span>';}
+  var rate='';if(RATE[ge.group]&&RATE[ge.group][cat])rate=RATE[ge.group][cat][read];
+  var conflict='';
+  if(rate){var good=/好|穩/.test(rate),bad=/慎|整頓|辛苦|謹慎/.test(rate);
+    if(cls==='good'&&bad)conflict='教材 11 判為用神運，但教材 '+(ge.group==='印'?'14':'15')+' 標「'+rate+'」';
+    if(cls==='bad'&&good)conflict='教材 11 判為忌神運，但教材 '+(ge.group==='印'?'14':'15')+' 標「'+rate+'」';}
+  return {v:v,cls:cls,act:act,rate:rate,conflict:conflict};
+}
+function kongMeaning(cls){ // 教材 01：空亡是放大鏡，視星性而定
+  if(cls==='good')return '吉星落空 → 效力大打折扣';
+  if(cls==='bad')return '凶星落空 → 制約力消失，惡性震盪放大（7 分 → 10～12 分）';
+  return '中性之星落空 → 該十神事項較虛、難以著力';
+}
+
+/* ===================== 繪製 ===================== */
+function render(){
+  var P=readP(),day=P.dG;
+  ['dirBtn'].forEach(function(id){$(id).style.display=(P.mG&&P.mZ&&P.yG)?'inline-block':'none';});
+  $('dirBtn').textContent='目前'+curDir()+'排（點此改'+(curDir()==='順'?'逆':'順')+'排）';
+  if(!day){['chartOut','summaryOut','kongOut','wangOut','relOut','scoreOut','geOut','dayunOut','lnOut'].forEach(function(id){$(id).innerHTML='<div class="empty">請先排盤，或至少選擇日柱（日主）與月柱。</div>';});$('jieqiOut').innerHTML='';return;}
+  var dayEl=GAN_EL[day],season=P.mZ?SEASON[P.mZ]:null,sEl=season?SEASON_EL[season]:null;
+  var yKong=(P.yG&&P.yZ)?kongOf(P.yG+P.yZ):'',dKong=(P.dG&&P.dZ)?kongOf(P.dG+P.dZ):'';
+  var sc=computeScore(P,day),ge=computeGe(P,day);
+
+  /* ---- 命盤 ---- */
+  var cols=[['h','時柱'],['d','日柱'],['m','月柱'],['y','年柱']];
+  function cell(fn){return cols.map(function(c){return '<td>'+fn(c[0])+'</td>';}).join('');}
+  var html='<div style="overflow-x:auto"><table class="chart"><tr><th style="width:76px"></th>'+cols.map(function(c){return '<th>'+c[1]+(c[0]==='m'?'（提綱）':'')+'</th>';}).join('')+'</tr>';
+  html+='<tr><td class="rh">天干十神</td>'+cell(function(p){var g=P[p+'G'];if(!g)return '';return p==='d'?'<span class="tg" style="color:var(--accent)">日主</span>':'<span class="tg">'+tenGod(day,g)+'</span>';})+'</tr>';
+  html+='<tr><td class="rh">天干</td>'+cell(function(p){var g=P[p+'G'];if(!g)return '<span class="empty">—</span>';return '<div class="big el-'+GAN_EL[g]+'">'+g+'</div><div class="mini">'+yyGan(g)+GAN_EL[g]+'</div><div class="mini" title="教材藏干特質">'+TRAIT[g]+'</div>';})+'</tr>';
+  html+='<tr><td class="rh">天干旺衰<br><span class="mini">依月令</span></td>'+cols.map(function(c){var g=P[c[0]+'G'];if(!g||!sEl)return '<td></td>';var k=gradeIdx(GAN_EL[g],sEl);return '<td class="g'+k+'">'+GRADES[k]+'<span class="mini">（'+TRAD[k]+'）</span></td>';}).join('')+'</tr>';
+  html+='<tr><td class="rh">地支</td>'+cell(function(p){var z=P[p+'Z'];if(!z)return '<span class="empty">—</span>';var kt='';
+    if(dKong.indexOf(z)>=0)kt+='<span class="tag t-kong">日空</span>';if(yKong.indexOf(z)>=0)kt+='<span class="tag t-kong" style="opacity:.75">年空</span>';
+    return '<div class="big el-'+ZHI_EL[z]+'">'+z+'</div><div class="mini">'+yyZhi(z)+ZHI_EL[z]+'・'+ZHI_GROUP[z]+'</div>'+kt;})+'</tr>';
+  html+='<tr><td class="rh">地支旺衰<br><span class="mini">主氣論，★藏干加持</span></td>'+cols.map(function(c){var z=P[c[0]+'Z'];if(!z||!sEl)return '<td></td>';var k=gradeIdx(ZHI_EL[z],sEl),st=STAR[z+season];
+    return '<td class="g'+k+'"'+(st?' title="'+st+'"':'')+'>'+GRADES[k]+(st?'★':'')+'<span class="mini">（'+TRAD[k]+'）</span></td>';}).join('')+'</tr>';
+  html+='<tr><td class="rh">藏干・十神</td>'+cols.map(function(c){var z=P[c[0]+'Z'];if(!z)return '<td></td>';var h=HIDDEN[z];
+    return '<td class="hid">'+h.split('').map(function(x,i){return '<span class="lv">'+LV[i]+'</span>'+elSpan(GAN_EL[x],x)+' <span class="tg" style="font-size:12px">'+tenGod(day,x)+'</span>';}).join('<br>')+'</td>';}).join('')+'</tr>';
+  html+='<tr><td class="rh">旬・空亡</td>'+cell(function(p){var g=P[p+'G'],z=P[p+'Z'];if(!g||!z)return '';return '<span class="mini">'+xunOf(g+z)+'</span><br><span style="color:var(--kong)">空 '+kongOf(g+z)+'</span>';})+'</tr>';
+  html+='<tr><td class="rh">強弱分數<br><span class="mini">干±5・支見 08</span></td>'+cols.map(function(c){var p=c[0];
+    function f(k){if(k==='dG')return '<span class="mini">不計</span>';var v=sc.cur[k];return v===undefined?'':'<span class="score '+(v>=0?'pos':'neg')+'">'+fmt(v)+'</span>';}
+    return '<td>干 '+f(p+'G')+'<br>支 '+f(p+'Z')+'</td>';}).join('')+'</tr>';
+  html+='</table></div>';
+  $('chartOut').innerHTML=html;
+  var jq='';
+  if(season){var ms=MONTH_SEASON[P.mZ],kj=KOUJUE[ms];jq='月令 <b>'+P.mZ+'月</b>（'+ms+'季，月令五行 '+elSpan(ZHI_EL[P.mZ])+'）。換月口訣「<b>'+kj[0]+'</b>」：'+kj[1]+' → '+kj[2]+'。';}
+  if(jieInfo)jq+='<br>本月起於「'+jieInfo.name+'」交節：'+jdToStr(jieInfo.jd)+'；當年立春：'+jdToStr(jieInfo.lichun)+'。';
+  $('jieqiOut').innerHTML=jq;
+
+  /* ---- 空亡 ---- */
+  var catOfPos=function(p){var ch=P[p];if(!ch)return null;return TG_CAT[p.charAt(1)==='G'?tenGod(day,ch):tgOfZhi(day,ch)];};
+  var kh='<div class="kq"><div><div class="mini">日柱 '+(P.dG&&P.dZ?P.dG+P.dZ+'・'+xunOf(P.dG+P.dZ):'—')+'</div><div>日空 <span class="v">'+(dKong||'—')+'</span></div></div>'
+    +'<div><div class="mini">年柱 '+(P.yG&&P.yZ?P.yG+P.yZ+'・'+xunOf(P.yG+P.yZ):'—')+'</div><div>年空 <span class="v">'+(yKong||'—')+'</span></div></div>'
+    +'<div style="flex:1;min-width:240px" class="note">查法（教材 07）：日干找左欄、日支找頂列，交叉格即空亡；或找日柱所在的旬，旬首地支往回數兩個。'
+    +'每旬只用到 10 個地支，沒用到的 2 個就是空亡。<br>老師觀點（教材 01）：<b>空亡是放大鏡，視星性而定</b>。</div></div>';
+  var hit=[];
+  ['yZ','mZ','hZ','dZ'].forEach(function(p){var z=P[p];if(!z)return;var wh=[];if(dKong.indexOf(z)>=0&&p!=='dZ')wh.push('日空');if(yKong.indexOf(z)>=0&&p!=='yZ')wh.push('年空');if(!wh.length)return;
+    var tg=tgOfZhi(day,z),cat=TG_CAT[tg],j=ge?judge(ge,sc.read,cat):null;
+    hit.push('<li><b>'+POS_LBL[p]+' '+z+'</b> 落 <span class="tag t-kong">'+wh.join('・')+'</span>　主氣十神 <b>'+tg+'</b>（'+cat+'）'
+      +(j?'　對本命為 <span class="verdict-'+j.cls+'">'+(j.cls==='good'?'吉星（用神類）':(j.cls==='bad'?'凶星（忌神類）':'中性'))+'</span> → '+kongMeaning(j.cls):'')+'</li>');});
+  kh+='<div style="font-weight:bold;color:var(--kong);margin-top:4px">本命落空</div>'+(hit.length?'<ul class="ls">'+hit.join('')+'</ul>':'<div class="empty">本命四支沒有落在日空或年空。</div>');
+  kh+='<div class="note">吉星／凶星依本盤格局與強弱，對照教材 11 的用神運、忌神運分類判定。大運、流年地支落空亡的情形列在下方大運與流年表中（紫色「空」標記）；食傷格的「驛馬＋空亡」也會一起標出。</div>';
+  $('kongOut').innerHTML=kh;
+
+  /* ---- 旺衰 ---- */
+  if(sEl){var dk=gradeIdx(dayEl,sEl);
+    var wh='<div>月令 <b>'+P.mZ+'</b> 屬 '+season+'（'+elSpan(sEl)+'當令）。日主 <b class="el-'+dayEl+'">'+day+'</b> 在此月為 <b>'+GRADES[dk]+'（'+TRAD[dk]+'）</b>'+(dk<=1?'，<span class="verdict-good">得令</span>':'，<span class="verdict-bad">失令</span>')+'。</div>';
+    wh+='<table class="t" style="margin-top:8px"><tr><th>五行</th><th>在 '+season+' 的等級</th><th>關係</th></tr>'+['木','火','土','金','水'].map(function(e){var k=gradeIdx(e,sEl);
+      var rel=['同月令（當令）','月令生它（受生）','它生月令（生令）','它剋月令（剋令）','月令剋它（受剋）'][k];return '<tr><td class="c">'+elSpan(e)+'</td><td class="g'+k+'">'+GRADES[k]+'（'+TRAD[k]+'）</td><td>'+rel+'</td></tr>';}).join('')+'</table>';
+    var stars=['yZ','mZ','dZ','hZ'].filter(function(p){return P[p]&&STAR[P[p]+season];}).map(function(p){return '<li>'+POS_LBL[p]+P[p]+'★：'+STAR[P[p]+season]+'</li>';});
+    if(stars.length)wh+='<ul class="ls">'+stars.join('')+'</ul>';
+    wh+='<div class="note">陽干剛直，旺季衝勁最強、失令掉得快；陰干柔韌，旺季略遜、衰季更耐得住（教材 04）。</div>';
+    $('wangOut').innerHTML=wh;
+  }else $('wangOut').innerHTML='<div class="empty">需要月支。</div>';
+
+  /* ---- 地支關係 ---- */
+  var zs=['yZ','mZ','dZ','hZ'].filter(function(p){return P[p];}),rl=[];
+  for(var i=0;i<zs.length;i++)for(var j=i+1;j<zs.length;j++){var r=pairRels(P[zs[i]],P[zs[j]]);if(r.length)rl.push('<li>'+POS_LBL[zs[i]]+P[zs[i]]+' × '+POS_LBL[zs[j]]+P[zs[j]]+'　'+tags(r)+'</li>');}
+  var full=[];var chars=zs.map(function(p){return P[p];});
+  FANG.forEach(function(f){if(f[0].split('').every(function(c){return chars.indexOf(c)>=0;}))full.push('三會成局：'+f[0]+'（'+f[2]+f[1]+'）');});
+  SANHE.forEach(function(s){if(s[0].split('').every(function(c){return chars.indexOf(c)>=0;}))full.push('三合成局：'+s[0]+'（'+s[1]+'局）');});
+  [['寅巳申','無恩之刑'],['丑戌未','恃勢之刑']].forEach(function(x){if(x[0].split('').every(function(c){return chars.indexOf(c)>=0;}))full.push('三刑全：'+x[0]+'（'+x[1]+'）');});
+  $('relOut').innerHTML=(full.length?'<div class="warn">'+full.join('<br>')+'</div>':'')+(rl.length?'<ul class="ls">'+rl.join('')+'</ul>':'<div class="empty">四支之間沒有合、會、刑、沖、害。</div>')
+    +'<div class="note">本表已移除六破、暗合；同一對地支可同時有兩種關係（如寅巳刑害、丑未刑沖），並列不是錯誤。</div>';
+
+  /* ---- 強弱速算 ---- */
+  var sh='<table class="t"><tr><th>位置</th><th>字</th><th>十神</th><th>類別</th><th>權重</th><th>底盤分</th><th>修正後</th></tr>';
+  sc.rows.forEach(function(r){sh+='<tr><td>'+POS_LBL[r.p]+(r.p==='mZ'?' ★提綱':'')+'</td><td class="c"><b class="el-'+(GAN_EL[r.ch]||ZHI_EL[r.ch])+'">'+r.ch+'</b></td><td>'+r.tg+'</td><td>'+r.cat+'</td><td class="c">±'+W[r.p]+'</td><td class="c score '+(r.base>=0?'pos':'neg')+'">'+fmt(r.base)+'</td><td class="c score '+(sc.cur[r.p]>=0?'pos':'neg')+'">'+fmt(sc.cur[r.p])+'</td></tr>';});
+  sh+='</table>';
+  sh+='<ol class="ls"><li><b>STEP 1 底盤小計</b>：'+fmt(sc.step1)+'</li>';
+  sh+='<li><b>STEP 1 加權</b>：月支'+(P.mZ?P.mZ+'為「'+sc.mCat+'」→ 情況 '+sc.weightCase+(sc.weightCase==='A'?'（啟動加權：其他比劫地支 ×2）':'（不啟動加權）'):'未填')+'　補正 '+fmt(sc.bonus)+' → 修正值 <b>'+fmt(sc.s1)+'</b></li>';
+  sh+='<li><b>STEP 2 合化</b>（三會 ×2.0、三合 ×1.5、六合 ×1.2；合化後依新五行重判正負）：'+(sc.he.length?'補正 '+fmt(sc.s2he):'無合化')+'</li>';
+  sh+='<li><b>STEP 2 相沖</b>（強方 ×0.8、弱方 ×0.2）：'+(sc.chongL.length?sc.chongL.join('；')+'　補正 '+fmt(sc.s2ch):'無相沖')+'</li>';
+  if(sc.log.length)sh+='<ul class="ls" style="font-size:12.5px">'+sc.log.map(function(l){return '<li>〔'+l.k+'〕'+l.t+'（'+fmt(l.d)+'）</li>';}).join('')+'</ul>';
+  sh+='<li><b>STEP 3 能量淨值</b>：<span class="score '+(sc.net>=0?'pos':'neg')+'" style="font-size:20px">'+fmt(sc.net)+'</span> → <b style="font-size:18px">'+sc.level+'</b>'
+    +({身強:'（擴張型：精力旺盛、扛得住壓力，需要適當發洩出口）',中和:'（平衡型：走對大運才能充分發揮，對運勢敏感度較高）',身弱:'（接收型：領悟力強、貴人緣好，走扶助大運可成就大事）'})[sc.level]+'</li></ol>';
+  var dk2=sEl?gradeIdx(dayEl,sEl):4,roots=['yZ','mZ','dZ','hZ'].filter(function(p){return P[p]&&HIDDEN[P[p]].split('').some(function(x){return GAN_EL[x]===dayEl;});});
+  var help=sc.rows.filter(function(r){return r.cat==='印'||r.cat==='比劫';}).length,drain=sc.rows.length-help;
+  sh+='<div class="warn" style="background:#f4f8f1;border-color:#b8d3ae;color:#2b4a24">傳統三面向對照（教材 08 第 4 頁）：'
+    +'<b>得令</b> '+(dk2<=1?'✓':'✗')+'（日主在月令'+(sEl?GRADES[dk2]:'—')+'）　'
+    +'<b>得地</b> '+(roots.length?'✓ 通根於 '+roots.map(function(p){return POS_LBL[p]+P[p];}).join('、'):'✗ 地支無同類，能量飄浮')+'　'
+    +'<b>得勢</b> 生助 '+help+' 個 vs 消耗 '+drain+' 個</div>';
+  if(!P.hG)sh+='<div class="note">※ 時柱未填，少算時干 ±5、時支 ±10。</div>';
+  $('scoreOut').innerHTML=sh;
+
+  /* ---- 格局 ---- */
+  if(ge){
+    var gh='<div style="font-size:22px;font-weight:bold;color:var(--accent)">'+ge.name+'</div><div class="note">'+ge.how+'。日主「'+day+'」× 月支「'+P.mZ+'」查教材 10 大表＝'+GE_TBL[P.mZ].split(' ')[GAN.indexOf(day)]+'。</div>';
+    if(ge.luren)gh+='<div class="warn">祿刃格（建祿／陽刃／月劫）＝日主坐月令、身旺之象，教材 11～15 只附八正格的大運表；下方大運改用通則：身強宜洩耗剋（食傷、財、官殺），身弱宜生扶（印、比劫）。</div>';
+    else{var tb=T11[ge.key];
+      gh+='<table class="t" style="margin-top:8px"><tr><th>'+ge.name+'</th><th>✦ 用神運（阻力小）</th><th>✕ 忌神運（阻力大）</th></tr>'
+        +['強','弱'].map(function(k){var me=(sc.read===k);return '<tr'+(me?' class="now"':'')+'><td>身'+k+(me?'　◀ 本盤'+(sc.level==='中和'?'（中和，依淨值'+(sc.net>=0?'偏強':'偏弱')+'參考）':''):'')+'</td><td>'+tb[k].ut+'</td><td>'+tb[k].jt+'</td></tr>';}).join('')+'</table>';
+      if(GROUP_NOTE[ge.group])gh+='<div class="note">'+(sc.read==='強'?'身強：':'身弱：')+GROUP_NOTE[ge.group][sc.read]+'；'+GROUP_NOTE[ge.group].extra+'。</div>';
+    }
+    gh+='<div class="note">變格（從兒格、從財格、化氣格等）不在教材 10 範圍內，需另行判斷。</div>';
+    $('geOut').innerHTML=gh;
+  }else $('geOut').innerHTML='<div class="empty">需要日主與月支。</div>';
+
+  /* ---- 總結 ---- */
+  var yr=ge?(ge.luren?T11_LUREN[sc.read]:T11[ge.key][sc.read]):null;
+  $('summaryOut').innerHTML='<div class="sumbox">'
+    +'<div><div class="k">日主</div><div class="v el-'+dayEl+'">'+day+'（'+yyGan(day)+dayEl+'）</div><div class="mini">'+TRAIT[day]+'</div></div>'
+    +'<div><div class="k">格局</div><div class="v">'+(ge?ge.name:'—')+'</div></div>'
+    +'<div><div class="k">強弱（能量淨值）</div><div class="v">'+sc.level+'　'+fmt(sc.net)+'</div></div>'
+    +'<div><div class="k">用神運</div><div class="v verdict-good" style="font-size:15px">'+(yr?yr.use.join('、')+'運':'—')+'</div></div>'
+    +'<div><div class="k">忌神運</div><div class="v verdict-bad" style="font-size:15px">'+(yr?yr.ji.join('、')+'運':'—')+'</div></div>'
+    +'<div><div class="k">空亡</div><div class="v" style="color:var(--kong)">日空 '+(dKong||'—')+'</div><div class="mini">年空 '+(yKong||'—')+'</div></div>'
+    +'</div><div class="note" style="margin-top:6px">日主五行氣質參考（教材五行型人）：'+elSpan(dayEl,dayEl+'型人')+'＝'+XINGREN[dayEl]+'。</div>';
+
+  /* ---- 大運 ---- */
+  var shens={yZ:P.yZ,dZ:P.dZ},caiEl=KE[dayEl],caiKu=CAIKU[caiEl];
+  function shensha(z,cls){var t=[];
+    if(dKong.indexOf(z)>=0)t.push('<span class="tag t-kong">日空</span><br><span class="mini" style="color:var(--kong)">'+kongMeaning(cls)+'</span><br>');if(yKong.indexOf(z)>=0)t.push('<span class="tag t-kong" style="opacity:.75">年空</span>');
+    if((P.yZ&&YIMA[P.yZ]===z)||(P.dZ&&YIMA[P.dZ]===z))t.push('<span class="tag t-ma">驛馬</span>');
+    if((P.yZ&&TAOHUA[P.yZ]===z)||(P.dZ&&TAOHUA[P.dZ]===z))t.push('<span class="tag t-tao">桃花</span>');
+    if(caiKu.indexOf(z)>=0)t.push('<span class="tag t-ku">財庫</span>');return t.join('');}
+  function natRel(z){var out=[];['yZ','mZ','dZ','hZ'].forEach(function(p){if(!P[p])return;var r=pairRels(z,P[p]).filter(function(x){return x.c!=='hai'||true;});if(r.length)out.push(POS_LBL[p]+P[p]+tags(r));});return out.join('<br>');}
+  function vcell(j){return '<span class="verdict-'+j.cls+'">'+j.v+'</span>'+(j.rate?'<br><span class="mini">教材14/15：'+j.rate+'</span>':'')+(j.conflict?'<br><span class="mini" style="color:#8a4f00">⚠ '+j.conflict+'</span>':'');}
+  if(P.mG&&P.mZ&&P.yG&&ge){
+    var dir=curDir(),mi=gzIndexOf(P.mG+P.mZ),qy=qiyun(dir==='逆'),Ynow=currentYearGZ(),xsNow=birthCtx?(Ynow-birthCtx.y+1):null,steps=[];
+    for(var k=1;k<=8;k++){var idx=((mi+(dir==='逆'?-k:k))%60+60)%60,gz=GAN[idx%10]+ZHI[idx%12],age=qy?qy.xu+10*(k-1):null;steps.push({k:k,gz:gz,age:age});}
+    var dh='<div class="note">'+(gender)+'命、年干'+P.yG+'（'+yyGan(P.yG)+'）→ '+natDir()+'排'+(dirOverride?'（已手動改為'+dir+'排）':'')+'；以月柱'+P.mG+P.mZ+'為起點'+dir+'排八步。'
+      +(qy?'起運：<b>虛歲 '+qy.xu+' 歲</b>（實約 '+qy.Y+' 歲'+(qy.mo?' '+qy.mo+' 個月':'')+'；三日折一歲）。':'（手動輸入八字，無法計算起運歲數。）')+'</div>';
+    dh+='<div style="overflow-x:auto"><table class="t" style="min-width:900px"><tr><th>步</th><th>虛歲</th><th>大運</th><th>天干十神</th><th>天干判讀</th><th>地支十神</th><th>地支判讀</th><th>行動重點（12～15）</th><th>與命盤地支</th><th>空亡・神煞</th></tr>';
+    steps.forEach(function(s){var g=s.gz[0],z=s.gz[1],tg=tenGod(day,g),tz=tgOfZhi(day,z),cg=TG_CAT[tg],cz=TG_CAT[tz],jg=judge(ge,sc.read,cg),jz=judge(ge,sc.read,cz);
+      var now=(xsNow&&s.age&&xsNow>=s.age&&xsNow<s.age+10);
+      var acts=[];if(jg.act)acts.push('干（'+cg+'運）：'+jg.act);if(jz.act&&cz!==cg)acts.push('支（'+cz+'運）：'+jz.act);
+      dh+='<tr'+(now?' class="now"':'')+'><td class="c">'+s.k+(now?'<br><b style="color:var(--good)">✓現行</b>':'')+'</td><td class="c">'+(s.age?s.age+'～'+(s.age+9):'—')+'</td>'
+        +'<td class="c"><span class="big" style="font-size:20px"><span class="el-'+GAN_EL[g]+'">'+g+'</span><span class="el-'+ZHI_EL[z]+'">'+z+'</span></span></td>'
+        +'<td>'+tg+'<br><span class="mini">'+cg+'運</span></td><td>'+vcell(jg)+'</td><td>'+tz+'<br><span class="mini">'+cz+'運</span></td><td>'+vcell(jz)+'</td>'
+        +'<td style="font-size:12px">'+(acts.join('<br>')||'<span class="mini">—</span>')+'</td><td style="font-size:12px">'+(natRel(z)||'—')+'</td><td>'+(shensha(z,jz.cls)||'—')+'</td></tr>';});
+    dh+='</table></div>';
+    dh+='<div class="note">判讀依教材 11：本盤為「'+ge.name+'・身'+sc.read+(sc.level==='中和'?'（中和，依淨值正負參考）':'')+'」。教材只說「財運、印運」等，沒有規定看大運天干或地支，所以干、支分開列出。'
+      +'驛馬、桃花依年支與日支查（申子辰馬在寅、桃花在酉…），財庫取日主之財的庫（'+caiEl+'庫在'+caiKu+'）；這三項教材有提到但未附表，採常見查法。</div>';
+    $('dayunOut').innerHTML=dh;
+    /* ---- 流年 ---- */
+    var lh='<table class="t"><tr><th>年</th><th>流年</th><th>落運</th><th>天干</th><th>地支</th><th>與命盤地支</th><th>空亡・神煞</th></tr>';
+    for(var n=0;n<3;n++){var Y=Ynow+n,ix=((Y-4)%60+60)%60,lg=GAN[ix%10],lz=ZHI[ix%12],t1=tenGod(day,lg),t2=tgOfZhi(day,lz),j1=judge(ge,sc.read,TG_CAT[t1]),j2=judge(ge,sc.read,TG_CAT[t2]);
+      var xs=birthCtx?Y-birthCtx.y+1:null,st=null;if(xs)steps.forEach(function(s){if(s.age&&xs>=s.age&&xs<s.age+10)st=s;});
+      lh+='<tr><td class="c">'+Y+'<br><span class="mini">民國'+(Y-1911)+'</span></td><td class="c"><span class="big" style="font-size:20px"><span class="el-'+GAN_EL[lg]+'">'+lg+'</span><span class="el-'+ZHI_EL[lz]+'">'+lz+'</span></span></td>'
+        +'<td class="c">'+(st?'第'+st.k+'運 '+st.gz+'<br><span class="mini">虛'+xs+'歲</span>':(xs?'虛'+xs+'歲・未起運':'—'))+'</td>'
+        +'<td>'+t1+'（'+TG_CAT[t1]+'運）<br>'+vcell(j1)+'</td><td>'+t2+'（'+TG_CAT[t2]+'運）<br>'+vcell(j2)+'</td><td style="font-size:12px">'+(natRel(lz)||'—')+'</td><td>'+(shensha(lz,j2.cls)||'—')+'</td></tr>';}
+    lh+='</table><div class="note">流年以立春換年；流年地支若落日空，依「空亡是放大鏡」判讀：吉星減力、凶星震盪放大。</div>';
+    $('lnOut').innerHTML=lh;
+  }else{$('dayunOut').innerHTML='<div class="empty">需要年柱、月柱與日主。</div>';$('lnOut').innerHTML='<div class="empty">—</div>';}
+}
+render();
+
+</script>
+</body>
+</html>
