@@ -1,0 +1,2801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八字動態表</title>
+<style>
+  :root{
+    --paper:#fbf6ec;--ink:#2b2118;--line:#c9b48d;--line-strong:#9c7b45;
+    --accent:#a8322d;--accent-soft:#f3e2d6;--gold:#8a6d3b;--cell:#fffdf8;--pillar:#fff7ea;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:radial-gradient(circle at 20% 10%,#fff 0,transparent 45%),var(--paper);
+    color:var(--ink);font-family:"Noto Serif TC","Songti TC","BiauKai","DFKai-SB","PMingLiU",serif;padding:24px 16px 60px;}
+  .wrap{max-width:1060px;margin:0 auto;}
+  h1.title{text-align:center;font-size:26px;letter-spacing:8px;margin:0 0 4px;color:var(--accent);}
+  .subtitle{text-align:center;font-size:13px;letter-spacing:4px;color:var(--gold);margin-bottom:20px;}
+  .topics{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px;}
+  .topics .t{border:1px solid var(--line);background:var(--cell);border-radius:20px;padding:5px 14px;font-size:13px;}
+  .topics .t b{color:var(--accent);margin-inline-end:4px;}
+  .topics .t.pending{opacity:.5;border-style:dashed;}
+
+  .page{display:flex;gap:18px;align-items:stretch;flex-wrap:nowrap;overflow-x:auto;}
+  .side{flex:1 1 0;min-width:400px;display:flex;flex-direction:column;gap:18px;}
+  .block{border:2px solid var(--line-strong);border-radius:10px;background:var(--cell);
+    padding:16px 18px;box-shadow:0 2px 8px rgba(120,90,40,.08);flex:1;}
+  .block-head{font-size:14px;letter-spacing:4px;color:var(--gold);border-bottom:1px dashed var(--line);
+    padding-bottom:6px;margin-bottom:14px;text-align:right;}
+  .block-head .tag{float:left;font-size:11px;color:#fff;background:var(--line-strong);border-radius:4px;padding:1px 8px;letter-spacing:2px;}
+
+  /* 右上表單：由上往下 */
+  .bform{display:flex;flex-direction:column;gap:12px;}
+  .frow{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;}
+  .flabel{font-size:15px;color:var(--gold);letter-spacing:2px;min-width:48px;text-align:right;}
+  .minguo{font-size:14px;color:var(--accent);}
+  .era-btn{font-family:inherit;font-size:13px;color:#fff;background:var(--gold);border:none;border-radius:5px;padding:4px 10px;cursor:pointer;letter-spacing:1px;}
+  .era-btn:hover{background:var(--accent);}
+  .dir-btn{font-family:inherit;font-size:12px;letter-spacing:1px;color:#fff;background:var(--gold);border:none;border-radius:5px;padding:3px 12px;cursor:pointer;vertical-align:middle;margin-inline-start:10px;}
+  .dir-btn:hover{background:var(--accent);}
+  .unit{font-size:13px;color:var(--gold);}
+  input,select{font-family:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);
+    border-radius:5px;background:var(--cell);padding:5px 7px;text-align:center;outline:none;}
+  input:focus,select:focus{border-color:var(--accent);background:#fffdf5;}
+  .yin{width:66px;}
+  select.sel{cursor:pointer;padding:5px 4px;}
+  .name2{width:130px;text-align:right;}
+  .computed{min-width:170px;text-align:right;font-size:15px;color:var(--ink);
+    border-bottom:1px dashed var(--line);padding:4px 2px;}
+  .leap{color:var(--accent);font-weight:bold;}
+  .gender{display:flex;gap:6px;}
+  .gender button{font-family:inherit;font-size:16px;border:1px solid var(--line);background:var(--cell);border-radius:6px;padding:4px 14px;cursor:pointer;color:var(--ink);}
+  .gender button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .calc-btn{align-self:flex-end;font-family:inherit;font-size:14px;letter-spacing:2px;color:#fff;
+    background:var(--accent);border:none;border-radius:6px;padding:8px 20px;cursor:pointer;margin-top:4px;}
+  .calc-btn:hover{background:#8c2723;}
+  .calc-note{font-size:12px;color:var(--gold);text-align:right;line-height:1.7;margin-top:4px;}
+
+  .bigword{text-align:center;font-size:26px;letter-spacing:10px;color:var(--accent);margin:2px 0 12px;}
+  .bazi-wrap{position:relative;padding-bottom:50px;}
+  .ke-overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5;}
+  .pillars{display:flex;justify-content:center;gap:16px;direction:rtl;padding:2px 4px;}
+  .pillar{flex:1;text-align:center;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--pillar);min-width:50px;max-width:90px;}
+  /* 大運 7 柱：縮小間距與寬度，避免超出欄寬 */
+  #dayunPillars{gap:5px;padding:2px 0;}
+  #dayunPillars .pillar{min-width:0;max-width:none;}
+  .pillar .pname{font-size:12px;color:#fff;background:var(--line-strong);letter-spacing:1px;padding:4px 0;}
+  .pillar input{width:100%;text-align:center;border:none;border-radius:0;border-bottom:1px solid var(--line);font-size:20px;padding:7px 0;background:transparent;}
+  .pillar input.gan{color:var(--accent);}
+  .pillar input.zhi{color:#2f5d50;border-bottom:none;}
+  /* 八字干支下拉選單（外觀同大字） */
+  .pillar select.gan,.pillar select.zhi{width:100%;text-align:center;text-align-last:center;border:none;border-radius:0;font-size:20px;padding:7px 0;background:transparent;font-family:inherit;-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;}
+  .pillar select.gan{color:var(--accent);border-bottom:1px solid var(--line);}
+  .pillar select.zhi{color:#2f5d50;}
+  .pillar .subline{font-size:11px;color:var(--gold);padding:2px 0;border-top:1px dashed var(--line);}
+  .pillar .subline input{font-size:11px;padding:2px 0;color:var(--gold);border:none;background:transparent;width:100%;}
+  /* 五行標記：勾勾 + 圓圈 + 五行小字 */
+  .wx-mark{min-height:17px;line-height:17px;font-size:15px;font-weight:bold;}
+  .mk-check{color:#1f6b3a;}          /* 五行生扶：深綠勾勾 */
+  .mk-du{display:inline-block;margin-inline-start:2px;font-size:10px;font-weight:bold;color:#fff;background:#6b3fa0;border-radius:3px;padding:0 2px;line-height:1.3;vertical-align:middle;} /* 獨一字標記 */
+  .hint-toggle{background:none;border:1px solid var(--line);color:var(--gold);font-size:12px;border-radius:5px;padding:2px 10px;cursor:pointer;margin-top:8px;letter-spacing:1px;}
+  .hint-toggle:hover{border-color:var(--gold);}
+  .mk-cross{color:#c0392b;}          /* 非生扶日主：紅色叉叉 */
+  .mk-cross-stack{display:inline-block;line-height:0.82;font-size:13px;vertical-align:middle;text-align:center;} /* 月令✗：2個垂直 */
+  .mk-circle{color:#1e63c4;margin-inline-start:2px;} /* 同陰陽：藍色圓圈 */
+  /* 用神系統 */
+  #yongShenBlock .ys-sum{font-size:13px;line-height:2;}
+  .ys-k{display:inline-block;color:#fff;border-radius:4px;padding:0 6px;font-size:12px;font-weight:bold;margin-inline-end:3px;}
+  .ys-yongk{background:var(--gold);} .ys-xik{background:#1f6b3a;} .ys-yaok{background:#0d7a86;} .ys-miaok{background:#6b3fa0;} .ys-jik{background:#c0392b;}
+  .ys-tab{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;text-align:center;}
+  .ys-tab th,.ys-tab td{border:1px solid var(--line);padding:3px 4px;}
+  .ys-tab .ys-yong{background:rgba(201,162,77,0.18);font-weight:bold;}
+  .ys-good{background:rgba(201,162,77,0.28);border:1px solid var(--gold);border-radius:4px;padding:0 3px;}
+  .ys-pick{font-size:13px;font-weight:bold;padding:2px 10px;margin:0 3px 3px 0;border:1px solid var(--line);border-radius:5px;background:transparent;cursor:pointer;}
+  .ys-pick.on{background:var(--gold);color:#fff !important;border-color:var(--gold);}
+  .ys-pick.noncand{opacity:0.45;}
+  .ys-posl{font-size:10px;color:var(--gold);margin-inline-end:1px;}
+  .ys-sec{margin-top:12px;}
+  .ys-sec-h{font-weight:bold;color:var(--gold);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:5px;letter-spacing:1px;}
+  .ys-row{display:flex;gap:8px;align-items:baseline;margin:4px 0;font-size:13px;line-height:1.7;}
+  .ys-lab{flex:0 0 72px;text-align:right;color:#9a7b3a;font-weight:bold;}
+  .ys-val{flex:1;min-width:0;}
+  .ys-li{font-size:13px;line-height:1.85;margin:2px 0 2px 8px;}
+  .wx-el{min-height:15px;line-height:15px;font-size:11px;letter-spacing:0;white-space:nowrap;}
+  .el-mu{color:#2f7d4f;}.el-huo{color:#c0392b;}.el-tu{color:#a67c2e;}.el-jin{color:#8a8d90;}.el-shui{color:#2b6ca3;}
+  .pillar .master{font-size:10px;color:var(--accent);min-height:13px;line-height:13px;}
+  /* 流年：今年往後三年，靜態顯示（干支＋十神） */
+  #liunianPillars{gap:6px;padding:2px 0;direction:rtl;justify-content:center;}
+  #liunianPillars .pillar{min-width:0;max-width:120px;flex:0 1 104px;direction:ltr;}
+  #liunianPillars .ln-dayun{border:1.5px solid #1f6b3a;border-radius:6px;background:rgba(31,107,58,0.06);}
+  .du-mark{height:16px;line-height:16px;text-align:center;}
+  .du-now-check{color:#1f6b3a;font-weight:bold;font-size:15px;}
+  .du-now-tag{display:block;font-size:10px;color:#1f6b3a;font-weight:bold;}
+  .pillar .lmg{font-size:10px;color:#f4dcb4;letter-spacing:0;}
+  .pillar .lchar{position:relative;font-size:20px;padding:7px 0;border-bottom:1px solid var(--line);}
+  .pillar .lchar.lzhi{border-bottom:none;}
+  .pillar .lchar.lgan .lc{color:var(--accent);}
+  .pillar .lchar.lzhi .lc{color:#2f5d50;}
+  /* 流年 × 大運 比對 */
+  .pillar .lncmp{font-size:10px;line-height:1.4;color:var(--gold);border-top:1px dashed var(--line);padding:3px 3px;background:#fffdf5;text-align:left;}
+  .pillar .lncmp .du{color:var(--ink);}
+  .pillar .lncmp .du b{color:var(--accent);}
+  .pillar .lncmp .rk{color:#a8322d;}
+  .pillar .lncmp .rs{color:#2b6ca3;}
+  /* 十神（用神）右上角標示 */
+  .char-box{position:relative;display:block;}
+  .shen{position:absolute;top:0;right:0;writing-mode:vertical-rl;text-orientation:upright;font-size:12px;line-height:1.05;letter-spacing:0;color:#6b3fa0;font-weight:bold;background:rgba(255,253,248,.9);padding:1px 0;border-radius:2px;pointer-events:none;}
+  .block-hint{font-size:12px;color:var(--gold);text-align:right;margin-top:8px;letter-spacing:1px;}
+
+  /* 陰陽 / 五行旺弱 預留列 */
+  .yy-rows{margin-bottom:10px;}
+  .yy-row{display:flex;align-items:center;gap:8px;padding:4px 0;}
+  .yy-label{font-size:14px;color:var(--gold);letter-spacing:2px;min-width:72px;white-space:nowrap;}
+  .yy-field{flex:1;border:none;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:14px;text-align:left;padding:4px 4px;}
+  .yy-field:focus{border-color:var(--accent);background:#fffdf5;}
+  .yy-out{border-bottom:1px solid var(--line);min-height:22px;line-height:1.6;color:var(--ink);white-space:normal;}
+  .yy-yinyang{flex:1;}
+  .yy-camp{font-size:12px;color:var(--gold);margin-bottom:4px;letter-spacing:1px;}
+  .yy-tab{border-collapse:collapse;font-size:13px;}
+  .yy-tab td{border:1px solid var(--line);padding:3px 12px;text-align:center;min-width:42px;}
+  .yy-tab td.yh{background:var(--accent-soft);color:var(--gold);}
+  .yy-wang{margin-top:6px;font-size:14px;color:var(--ink);}
+  .yy-wang b{color:var(--accent);font-size:17px;letter-spacing:2px;}
+  .yy-wang .wnum{color:var(--gold);font-size:12px;margin-inline-start:6px;}
+  .wuxing-table{width:100%;border-collapse:collapse;text-align:center;margin-top:4px;}
+  .wuxing-table td{border:1px solid var(--line);padding:0;}
+  .wuxing-table td.rh{width:16%;font-size:12px;color:var(--gold);letter-spacing:1px;background:var(--accent-soft);}
+  .wuxing-table .elm{font-size:22px;letter-spacing:1px;padding:7px 0;background:var(--pillar);}
+  .wuxing-table .elm.mu{color:#2f7d4f;}.wuxing-table .elm.huo{color:#c0392b;}
+  .wuxing-table .elm.tu{color:#a67c2e;}.wuxing-table .elm.jin{color:#8a8d90;}
+  .wuxing-table .elm.shui{color:#2b6ca3;}
+  .wuxing-table td input{width:100%;text-align:center;border:none;border-radius:0;background:transparent;font-size:14px;padding:7px 0;}
+  .arrow-cell{font-size:20px;color:var(--accent);line-height:1;padding:2px 0;background:#fdf3ea;}
+  .wuxing-table td.macell{font-size:14px;color:#2f5d50;padding:7px 0;background:#f4faf6;}
+  .wuxing-table td input.qscell{color:#8a4f00;background:#fff8ef;}
+  .wuxing-table td.fncell{font-size:15px;font-weight:bold;color:var(--accent);padding:7px 0;background:#fdf3ea;}
+  .wuxing-table td.relcell{writing-mode:vertical-rl;text-orientation:upright;font-size:11px;color:var(--ink);padding:6px 3px;line-height:1.6;letter-spacing:.5px;height:280px;text-align:start;vertical-align:top;}
+  .wuxing-table td.relcell b{color:var(--accent);font-size:12px;}
+
+  /* 組合分析報告 */
+  #comboReport{display:flex;flex-wrap:wrap;gap:10px;}
+  #comboReport .rp-warn{flex:1 1 100%;background:#fdeaea;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:8px 12px;font-size:14px;font-weight:bold;letter-spacing:1px;}
+  #comboReport .rp-sec{flex:1 1 220px;border:1px solid var(--line);border-radius:8px;background:var(--cell);padding:10px 12px;}
+  #comboReport .rp-title{font-size:14px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;border-bottom:1px dashed var(--line);padding-bottom:4px;}
+  #comboReport .rp-hit{font-size:14px;color:var(--accent);line-height:1.9;}
+  #comboReport .rp-none{font-size:13px;color:#aaa;}
+  .toolbar{display:flex;justify-content:center;gap:10px;margin-top:26px;}
+  .toolbar button{font-family:inherit;font-size:14px;letter-spacing:2px;border:1px solid var(--line-strong);background:var(--cell);border-radius:6px;padding:8px 20px;cursor:pointer;color:var(--ink);}
+  .toolbar button:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+  @media print{@page{size:landscape;}body{background:#fff;padding:0;}.toolbar,.topics,.calc-btn{display:none;}.block{box-shadow:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1 class="title">八 字 命 盤</h1>
+  <div class="subtitle">動 態 排 盤 表</div>
+
+  <div class="topics">
+    <span class="t"><b>一</b>陰陽</span>
+    <span class="t"><b>二</b>五行旺弱</span>
+    <span class="t"><b>三</b>陰陽五行之變化</span>
+    <span class="t pending"><b>四</b>五行數據及解釋</span>
+    <span class="t pending"><b>五</b>用神之答案</span>
+  </div>
+
+  <div class="page">
+
+    <!-- ===== 頁面左側欄：八字（上） + 五行（下） ===== -->
+    <div class="side">
+
+      <div class="block">
+        <div class="block-head"><span class="tag">左・上</span>八字</div>
+        <div class="bigword">八　字</div>
+        <div class="bazi-wrap">
+        <div class="pillars" id="baziPillars">
+          <div class="pillar"><div class="pname">年柱</div>
+            <div class="wx-mark" id="yGmark"></div><span class="char-box"><select class="gan" id="yG" onchange="ganChanged('y')"></select><span class="shen" id="yGs"></span></span><div class="wx-el" id="yGel"></div>
+            <span class="char-box"><select class="zhi" id="yZ" onchange="updateWuxingMarks()"></select><span class="shen" id="yZs"></span></span><div class="wx-mark" id="yZmark"></div><div class="wx-el" id="yZel"></div>
+            <div class="subline"><input id="yH" placeholder="藏干" oninput="updateWuxingMarks()"></div></div>
+          <div class="pillar"><div class="pname">月柱</div>
+            <div class="wx-mark" id="mGmark"></div><span class="char-box"><select class="gan" id="mG" onchange="ganChanged('m')"></select><span class="shen" id="mGs"></span></span><div class="wx-el" id="mGel"></div>
+            <span class="char-box"><select class="zhi" id="mZ" onchange="updateWuxingMarks()"></select><span class="shen" id="mZs"></span></span><div class="wx-mark" id="mZmark"></div><div class="wx-el" id="mZel"></div>
+            <div class="subline"><input id="mH" placeholder="藏干" oninput="updateWuxingMarks()"></div></div>
+          <div class="pillar"><div class="pname">日柱</div>
+            <div class="wx-mark" id="dGmark"></div><span class="char-box"><select class="gan" id="dG" onchange="ganChanged('d')"></select><span class="shen" id="dGs"></span></span><div class="wx-el" id="dGel"></div>
+            <span class="char-box"><select class="zhi" id="dZ" onchange="updateWuxingMarks()"></select><span class="shen" id="dZs"></span></span><div class="wx-mark" id="dZmark"></div><div class="wx-el" id="dZel"></div>
+            <div class="subline"><input id="dH" placeholder="藏干" oninput="updateWuxingMarks()"></div></div>
+          <div class="pillar"><div class="pname">時柱</div>
+            <div class="wx-mark" id="hGmark"></div><span class="char-box"><select class="gan" id="hG" onchange="ganChanged('h')"></select><span class="shen" id="hGs"></span></span><div class="wx-el" id="hGel"></div>
+            <span class="char-box"><select class="zhi" id="hZ" onchange="updateWuxingMarks()"></select><span class="shen" id="hZs"></span></span><div class="wx-mark" id="hZmark"></div><div class="wx-el" id="hZel"></div>
+            <div class="subline"><input id="hH" placeholder="藏干" oninput="updateWuxingMarks()"></div></div>
+        </div>
+        <svg class="ke-overlay" id="keOverlay"></svg>
+        </div>
+        <div class="block-hint" id="duBar" style="text-align:left;margin-top:6px;letter-spacing:0;"></div>
+        <div class="block-hint" id="relBar" style="text-align:left;margin-top:4px;letter-spacing:0;line-height:1.9;"></div>
+        <button type="button" class="hint-toggle" onclick="toggleHint('hint-bazi',this)">▸ 盤面符號說明</button>
+        <div class="block-hint" id="hint-bazi" style="display:none;">※ <span style="color:#d21e1e;font-weight:bold;">→</span>＝相剋（由剋者指向被剋者，木剋土、土剋水、水剋火、火剋金、金剋木）；日主（日干）不剋人，但日支可剋日主（截腳）。<b>地支濕土（辰、丑）不剋水</b>；<b>濕土性能：生金、滅火（洩火）、幫水、培木</b>（故不剋水）；僅燥土（未、戌）剋水。合神彼此相剋一律照剋、都算被剋損耗（目前以被剋為主）。<br>※ <b>特例</b>：月柱為<b>乙巳</b>時，巳藏干的<b>庚（金）虛掉</b>，於「變化後」及其質量一併刪除（上預留／原形仍計）。<br>※ <span style="display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#8a6d3b;color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;">合</span>＝<b>天干五合＝主剋合</b>（甲己中正·乙庚仁義·丙辛威嚴·丁壬仁壽·戊癸無情）：<b>把兩字一起「綁住、停擺」，兩者於局中皆不管事（非加分）、不算生扶</b>；地支六合（子丑濕土·寅亥·卯戌·辰酉·巳申·午未燥土）屬<b>會性（加強、力量最小），不綁住、不扣生扶</b>。標於相鄰兩字之間；僅認相鄰（遠合力小）。上方：一方被剋＝<b><span style="color:#d21e1e;">無</span></b>（不算合）；全局氣勢足（化神＋生神兩旺，如火土兩旺甲己化土）＝<b><span style="color:#0d7a86;">化X</span></b>；否則＝<b>絆</b>（綁住不化）。<br>※ <span style="display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#c2410c;color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;">沖</span>＝地支六沖（子午·丑未·寅申·卯酉·辰戌·巳亥），標於相鄰兩支之間。<b>沖宜並列</b>：只有相鄰兩柱（年月、月日、日時）才成沖；隔柱、遠沖一律不算。<b>沖之剋（相剋之沖，盤上沖圈下方標「沖之剋」；子午＝水剋火、寅申／卯酉＝金剋木、巳亥＝水剋火）：被剋方（午／寅／卯／巳）之藏干全部消失，於「變化後」及質量一併刪除（本氣仍在）；丑未、辰戌為土沖（書35頁：辰戌沖＝戌土沖辰、丑未沖＝皆成土旺；書359頁四庫論：燥沖濕，沖則所藏之金木水火皆傷而成廢土；用水者最傷、次火、次木、用金尚好、用土佳旺）：雙方藏干全部刪除（變化後、質量），本氣土不動。</b><br>※ <span style="display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#b00020;color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;">戰</span>＝<b>天干同性相剋</b>（陽剋陽／陰剋陰＝無情之剋，如庚甲·壬丙·癸丁·辛乙），標於相鄰天干間下方；<b>力量 沖＞戰＞剋＞洩＞耗</b>；剋者自身被剋制則戰不成立（標灰）。<br>※ <span style="display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#9a3f6b;color:#fff;font-size:11px;font-weight:bold;vertical-align:middle;">破</span>＝<b>僅午破酉＝火剋金（官刃破格）</b>（標準地支六破已取消），午酉相鄰標於兩支下方。<br>※ <span style="color:#0d7a86;font-weight:bold;">會</span>（盤下方青色橫標）＝地支三會＝三合（申子辰水·亥卯未木·寅午戌火·巳酉丑金）。<b>地支「不是合、而是會」＝加強力量（與天干合的綁住停擺相反）</b>。<b>三會</b>＝三支相鄰、<b>遙會</b>＝三支隔柱（不相鄰也能會）；<b>兩支即成會</b>：含中心祿刃〔子午卯酉〕＝<b>半會</b>（有力）、缺中心＝<b>遠會</b>（較弱）；上方註會出元素。力量：<b>三會 ＞ 一方（方局）＞ 半會 ＞ 六合</b>。被剋之支以虛處理、仍有會之力（意義不同，不因形式破壞當完全不存在）。<br>※ <span style="color:#1f6b3a;font-weight:bold;">✓</span>＝生扶日主（同五行＝比劫、生日主＝印）；<b>月令（月支）生扶計 2（疊標）；惟月令燥土（戌／未）＋日主金（庚／辛）＝燥土脆金，只計 1</b>；<span style="color:#c0392b;font-weight:bold;">✗</span>＝非生扶日主（剋、洩、耗日主者；月令〔月支〕出現✗以 2 個垂直標示）；<span style="color:#1e63c4;font-weight:bold;">○</span>＝與日主同陰陽（木火＝陽、金水＝陰；天干戊＝陽土、己＝陰土；地支燥土未戌＝陽、溼土辰丑＝陰）。地支以本氣論、藏干不計；日主本身亦標。<br>※ 每字右上<span style="color:#6b3fa0;font-weight:bold;">紫字</span>＝十神（用神）：財（正／偏）、官殺（正官／七殺）、印（正／偏）、食傷（食神／傷官）、比劫（比肩／劫財）；地支取本氣，日主不標。</div>
+        <button type="button" class="calc-btn" id="reportBtn" style="margin-top:8px;" onclick="generateReport()">產生組合分析報告</button>
+        <button type="button" class="calc-btn" style="margin-top:8px;margin-inline-start:8px;background:var(--gold);" onclick="reverseAndShow()">由八字反推生日</button>
+        <div class="block-hint" id="reverseResult" style="display:none;text-align:left;line-height:1.8;"></div>
+        <div style="border-top:1px dashed var(--line);margin:14px 0 8px;"></div>
+        <div style="font-size:14px;letter-spacing:2px;color:var(--gold);margin-bottom:6px;">八字案例（流雲論命）</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="caseSel" class="sel" onchange="loadCase()" style="flex:1 1 260px;min-width:200px;"><option value="">— 選擇案例 —</option></select>
+        </div>
+        <div class="block-hint" id="caseInfo" style="text-align:left;"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><span class="tag">左・下</span>五行　陰陽五行之變化</div>
+        <div class="yy-rows">
+          <div class="yy-row" style="align-items:flex-start;">
+            <span class="yy-label">陰陽：</span>
+            <div class="yy-yinyang">
+              <div class="yy-camp" id="yy-camp"></div>
+              <table class="yy-tab">
+                <tr><td class="yh"></td><td class="yh">總數</td><td class="yh">剩下</td></tr>
+                <tr><td class="yh">原</td><td id="yy-T">－</td><td id="yy-R">－</td></tr>
+                <tr><td class="yh">調整後</td><td id="yy-Ta">－</td><td id="yy-Ra">－</td></tr>
+              </table>
+              <div class="yy-wang">旺弱：<span id="yy-wtext">－</span></div>
+            </div>
+          </div>
+          <div class="yy-row" style="align-items:flex-start;">
+            <span class="yy-label">五行旺弱：</span>
+            <div class="yy-yinyang">
+              <div class="yy-camp" id="wx-camp"></div>
+              <table class="yy-tab">
+                <tr><td class="yh"></td><td class="yh">總數</td><td class="yh">剩下</td></tr>
+                <tr><td class="yh">原</td><td id="wx-T">－</td><td id="wx-R">－</td></tr>
+                <tr><td class="yh">調整後</td><td id="wx-Ta">－</td><td id="wx-Ra">－</td></tr>
+              </table>
+              <div class="yy-wang">旺弱：<span id="wx-wtext">－</span></div>
+            </div>
+          </div>
+        </div>
+        <table class="wuxing-table">
+          <tr><td class="rh">上預留<br><span style="font-size:10px">五行加總</span></td><td><input id="sum-mu" placeholder="　"></td><td><input id="sum-huo" placeholder="　"></td><td><input id="sum-tu" placeholder="　"></td><td><input id="sum-jin" placeholder="　"></td><td><input id="sum-shui" placeholder="　"></td></tr>
+          <tr><td class="rh">原行</td><td class="elm mu">木</td><td class="elm huo">火</td><td class="elm tu">土</td><td class="elm jin">金</td><td class="elm shui">水</td></tr>
+          <tr><td class="rh">被剋損耗</td><td><input id="dn-mu" placeholder="　"></td><td><input id="dn-huo" placeholder="　"></td><td><input id="dn-tu" placeholder="　"></td><td><input id="dn-jin" placeholder="　"></td><td><input id="dn-shui" placeholder="　"></td></tr>
+          <tr><td class="rh">變化</td><td class="arrow-cell">↓</td><td class="arrow-cell">↓</td><td class="arrow-cell">↓</td><td class="arrow-cell">↓</td><td class="arrow-cell">↓</td></tr>
+          <tr><td class="rh">變化後</td><td><input id="ch-mu" placeholder="　"></td><td><input id="ch-huo" placeholder="　"></td><td><input id="ch-tu" placeholder="　"></td><td><input id="ch-jin" placeholder="　"></td><td><input id="ch-shui" placeholder="　"></td></tr>
+          <tr><td class="rh">變化後<br><span style="font-size:10px">(氣勢調整)</span></td><td id="fn-mu" class="fncell"></td><td id="fn-huo" class="fncell"></td><td id="fn-tu" class="fncell"></td><td id="fn-jin" class="fncell"></td><td id="fn-shui" class="fncell"></td></tr>
+          <tr><td class="rh">質量</td><td id="ma-mu" class="macell"></td><td id="ma-huo" class="macell"></td><td id="ma-tu" class="macell"></td><td id="ma-jin" class="macell"></td><td id="ma-shui" class="macell"></td></tr>
+          <tr><td class="rh">六親類化<br><span style="font-size:10px">對日主</span></td><td id="rel-mu" class="relcell"></td><td id="rel-huo" class="relcell"></td><td id="rel-tu" class="relcell"></td><td id="rel-jin" class="relcell"></td><td id="rel-shui" class="relcell"></td></tr>
+        </table>
+        <button type="button" class="calc-btn" id="qishiBtn" style="margin-top:8px;" onclick="toggleQishi()">套用氣勢調整</button>
+        <button type="button" class="calc-btn" id="advFireBtn" style="margin-top:8px;" onclick="toggleAdvFire()">高端原則：火脆金（關）</button>
+        <button type="button" class="calc-btn" id="yongModeBtn" style="margin-top:8px;background:#5b3a8a;" onclick="toggleYongMode()">用神模式：自訂（點切書模式）</button>
+        <button type="button" class="calc-btn" id="wangSrcBtn" style="margin-top:8px;margin-left:6px;background:#3a6b8a;" onclick="toggleWangSrc()">旺弱算法：書比分（點切舊法）</button>
+        <div id="advFireNote" class="block-hint" style="display:none;color:#c0392b;"></div>
+        <button type="button" class="hint-toggle" onclick="toggleHint('hint-wx',this)">▸ 五行計算說明</button>
+        <div class="block-hint" id="hint-wx" style="display:none;">※ 上預留＝五行加總：天干＋地支本氣＋藏干中氣/餘氣（本氣＝地支，不重複計），皆 1 計；惟月支（月令）本氣 ×2。<br>※ <b>羊刃（陽刃）加成</b>：日主之羊刃支，其<b>本氣「乘2」</b>（每出現一次 +1）。對照：甲→卯、丙→午、戊→午、庚→酉、壬→子；<b>陰干（乙丁己辛癸）無羊刃，不加</b>。<br>※ 下預留＝被剋扣掉的量；一般被剋只扣本氣（中餘保留）、被「月令」剋則連中氣餘氣全扣（全藏干消失）；月令本氣×2，被剋1次扣1、2次才扣滿。變化後＝上預留−下預留。剋依序：年起、左右相鄰先、再上下同柱，被剋者不再剋、日柱只受剋。</div>
+      </div>
+
+    </div>
+
+    <!-- ===== 頁面右側欄：出生資料（上） + 大運（下） ===== -->
+    <div class="side">
+
+      <div class="block">
+        <div class="block-head"><span class="tag">右・上</span>出生年月日時</div>
+        <div class="bform">
+
+          <div class="frow">
+            <span class="flabel">性別</span>
+            <div class="gender">
+              <button type="button" class="on" onclick="pickGender(this)">男</button>
+              <button type="button" onclick="pickGender(this)">女</button>
+            </div>
+          </div>
+
+          <div class="frow">
+            <span class="flabel">（國）</span>
+            <button type="button" id="eraToggle" class="era-btn" onclick="toggleEra()">民國</button>
+            <span id="yearSlot"><select class="sel" id="gYear" onchange="paiPan()"></select></span>
+            <span class="unit">年</span>
+            <select class="sel" id="gMonth" onchange="paiPan()"></select>
+            <span class="unit">月</span>
+            <select class="sel" id="gDay" onchange="paiPan()"></select>
+            <span class="unit">日</span>
+          </div>
+
+          <div class="frow">
+            <span class="flabel">農</span>
+            <span class="computed" id="nongOut">（自動計算）</span>
+          </div>
+
+          <div class="frow">
+            <span class="flabel">姓名</span>
+            <input class="name2" placeholder="○○○">
+          </div>
+
+          <div class="frow">
+            <span class="flabel">時辰</span>
+            <select class="sel" id="shichen" onchange="paiPan()">
+              <option value="">請選擇</option>
+              <option value="z0">早子時（00〜01）</option>
+              <option value="1">丑時（01〜03）</option>
+              <option value="2">寅時（03〜05）</option>
+              <option value="3">卯時（05〜07）</option>
+              <option value="4">辰時（07〜09）</option>
+              <option value="5">巳時（09〜11）</option>
+              <option value="6">午時（11〜13）</option>
+              <option value="7">未時（13〜15）</option>
+              <option value="8">申時（15〜17）</option>
+              <option value="9">酉時（17〜19）</option>
+              <option value="10">戌時（19〜21）</option>
+              <option value="11">亥時（21〜23）</option>
+              <option value="z1">晚子時（23〜24）</option>
+            </select>
+          </div>
+
+          <button type="button" class="calc-btn" onclick="paiPan()">排盤 → 自動填八字</button>
+          <div class="calc-note" id="calcNote"></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><span class="tag">右・下</span>大運（以月柱排出）</div>
+        <div class="bigword" style="font-size:24px;letter-spacing:8px;">大　運
+          <button type="button" id="dayunDirBtn" class="dir-btn" style="display:none;" onclick="toggleDayunDir()">逆排</button>
+        </div>
+        <div class="pillars" id="dayunPillars"></div>
+        <div class="block-hint" id="qiyunNote"></div>
+        <div class="block-hint">※ 以月柱為主：1運＝月柱的下一組干支順排七組；起運歲數自動算入下格，之後每運＋10。</div>
+
+        <div style="border-top:1px dashed var(--line);margin:16px 0 8px;"></div>
+        <div class="bigword" style="font-size:20px;letter-spacing:8px;margin:2px 0 10px;">流　年</div>
+        <div class="pillars" id="liunianPillars"></div>
+        <div class="block-hint">※ 流年＝當年干支，以今年起往後三年；十神以日主為主。每格下方比對「落在第幾步大運」＋干（生剋）、支（合沖三會）關係。立春換年。</div>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><span class="tag">右・補</span>命局概況（速覽）</div>
+        <div id="chartSummary" style="font-size:13px;line-height:2;letter-spacing:1px;">（排盤後顯示）</div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="block" id="yongShenBlock" style="margin-top:22px;">
+    <div class="block-head"><span class="tag">用神</span>用神系統（自動推算）</div>
+    <div id="yongShenOut" class="ys-out"><span style="color:var(--gold)">請先填入日主（日干），即可自動推算用神。</span></div>
+    <button type="button" class="hint-toggle" onclick="toggleHint('hint-ys',this)">▸ 用神系統說明</button>
+    <div class="block-hint" id="hint-ys" style="display:none;">※ <b>取用順序（2026-11-28）</b>：<b>自訂模式（課堂流程）</b>＝專旺／棄命 → 調候 → <b>忌神解法</b>（先算直接、間接忌神；用神不取直接忌神；找能剋、洩、耗忌神之元素，變化後≥3、質量≥1 不考慮；交戰通關與陰陽合命主加分）→ 扶抑；<b>書模式</b>＝專旺／棄命 → <b>調候</b>（講義第12頁八條：巳午未月宜水、亥子丑月宜火；日元即該五行不需；干支見三個以上不需；支見二而無去不需；無則夏以濕土、冬以燥土暫代；須過用神紅線）→ 交戰通關 → 扶抑。① <b>氣勢</b>：先看專旺（無明的有力之剋、無明的洩、明暗剋洩耗不滿三 → 用旺神·喜印·要順洩）／棄命（無明的有力之生、無明的根、明暗生助護不滿三 → 財用·官殺喜·食傷要），再看<b>交戰通關</b>（原形≥3定交戰、變化後定強弱；先取通關：剋者強取洩剋者、被剋者強取弱方之印；須過數字紅線、不生／護忌神、解得了忌神、<b>不可是變化後最大元素或會生最大元素</b>，不合格則交給扶抑；土看「不要的」：火→濕土、其餘→燥土）。③ <b>扶抑</b>依口訣位置序：天干 → 地支 → 藏干（月令藏干優先），同層 旺先剋後洩、弱先生後護；特例：印多為忌先用耗、七殺透干剋身且天干無印先用護、稍弱不需助（除非只通根一支）。<b>喜／要</b>依第13頁分級（稍：要神反向；2級：不另取要神；很／非常：要神同向）。<b>用神變化後＝0 → 必然喜用互調</b>（新用神須過紅線，否則改取用神之另一個生／護）。<br>※ 自動初判（依《用神系統方法論》）：日主旺弱取「五行旺弱（✓生扶陣營）」—— 值 0～3 偏強、5～8 偏弱、4 中和暫以弱論。弱取生（印）/護（食傷）、強取剋（官殺）/洩（食傷）為陣營；<b>好神門檻：變化後 ≤3 且 質量 ≤1（＞3 或 ＞1 即非好神）</b>。用神陰陽以「字的干支陰陽」判（壬＝陽水、癸＝陰水）；命局很陽／很陰時排除陰陽不利之字。單選優先序：同時解決陰陽＞先天干→地支＞干性表＞獨一字（★）＞變化後大小。喜神＝生用神或剋忌神（亦須過門檻）；忌神＝原形≥5（直接）、與直接忌神同陣營（間接）、剋用神（真）；交戰＝相剋＞3；要神＝門檻內「單獨/少數」(原形最小)之五行，且不可為忌神、不可為生官殺者(剋之協助單位)；妙神＝人生偶然、非常態、久久一次的巧妙驚喜：<b style="color:#0d7a86">原形＝0（無中生有</b>，命中本無、待運補）優先，其次變化後＝1（單一）；同排忌神、生官殺者。注意：<b style="color:#0d7a86">原形0＝無中生有（好）</b>，但<b style="color:#c0392b">變化後被剋到0＝本有今無（未必好）</b>，兩者不同。用神三層：天干→地支→藏干（本氣→中氣→餘氣）。實務仍需綜合研判。</div>
+  </div>
+
+  <div id="comboReportBlock" class="block" style="margin-top:22px;display:none;">
+    <div class="block-head">八字組合分析報告</div>
+    <div id="comboReport"></div>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" onclick="window.print()">列印 / 存 PDF</button>
+    <button type="button" onclick="clearAll()">清空重填</button>
+  </div>
+
+</div>
+
+<script>
+/* ===================== 曆法核心 ===================== */
+var lunarInfo=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520];
+var GAN=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+var ZHI=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+var CN_MONTH=["","正","二","三","四","五","六","七","八","九","十","冬","臘"];
+var CN_DAY=["","初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+"十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+"廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+// 藏干（本氣→中氣→餘氣，依使用者版本；申無戊）
+var HIDDEN={"子":"癸","丑":"己辛癸","寅":"甲丙戊","卯":"乙","辰":"戊癸乙","巳":"丙戊庚",
+"午":"丁己","未":"己乙丁","申":"庚壬","酉":"辛","戌":"戊丁辛","亥":"壬甲"};
+// 五行對照（地支以本氣論，藏干不計）
+var GAN_EL={"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+var ZHI_EL={"子":"水","丑":"土","寅":"木","卯":"木","辰":"土","巳":"火","午":"火","未":"土","申":"金","酉":"金","戌":"土","亥":"水"};
+var GEN={"木":"水","火":"木","土":"火","金":"土","水":"金"}; // GEN[日主]＝生日主之五行(印)
+var KE={"木":"土","土":"水","水":"火","火":"金","金":"木"};  // KE[a]=b 表示 a 剋 b
+// 十神（用神）：target 對 日主 dayStem 的關係
+function tenGod(dayStem,target){
+  if(!GAN_EL[dayStem]||!GAN_EL[target])return '';
+  var ed=GAN_EL[dayStem],ex=GAN_EL[target];
+  var same=(GAN.indexOf(dayStem)%2)===(GAN.indexOf(target)%2); // 同陰陽
+  if(ex===ed)return same?'比肩':'劫財';
+  if(GEN[ed]===ex)return same?'偏印':'正印'; // 生我
+  if(GEN[ex]===ed)return same?'食神':'傷官'; // 我生
+  if(KE[ed]===ex)return same?'偏財':'正財'; // 我剋
+  if(KE[ex]===ed)return same?'七殺':'正官'; // 剋我
+  return '';
+}
+// ===== 組合分析資料 =====
+var HEHUA={"甲":"己","己":"甲","乙":"庚","庚":"乙","丙":"辛","辛":"丙","丁":"壬","壬":"丁","戊":"癸","癸":"戊"}; // 天干五合
+var HEHUA_EL={"甲己":"土","乙庚":"金","丙辛":"水","丁壬":"木","戊癸":"火"};
+var HEHUA_XING={"甲己":"中正之合","乙庚":"仁義之合","丙辛":"威嚴之合","丁壬":"仁壽之合","戊癸":"無情之合"}; // 五合性情
+// 合而化是否成立：須全局氣勢夠（化神五行＋生化神之五行皆旺，如火土兩旺甲己方化土）。旺＝原形≥3。
+function huaCheng(el){ if(!el)return false; var x=Math.round((TALLY[el]||0)*10)/10, g=GEN[el], gx=Math.round((TALLY[g]||0)*10)/10; return x>=3&&gx>=3; }
+var LIUHE={"子":"丑","丑":"子","寅":"亥","亥":"寅","卯":"戌","戌":"卯","辰":"酉","酉":"辰","巳":"申","申":"巳","午":"未","未":"午"}; // 地支六合
+var LIUHE_EL={"子丑":"濕土","寅亥":"木","卯戌":"火","辰酉":"金","巳申":"水","午未":"燥土"}; // 子丑化濕土、午未化燥土
+var LIUCHONG={"子":"午","午":"子","丑":"未","未":"丑","寅":"申","申":"寅","卯":"酉","酉":"卯","辰":"戌","戌":"辰","巳":"亥","亥":"巳"}; // 地支六沖
+// 相剋之沖：被剋方藏干全部消失。子午(水剋火→午)、寅申(金剋木→寅)、卯酉(金剋木→卯)、巳亥(水剋火→巳)。
+// 丑未、辰戌為土土同氣之沖，不屬相剋，不觸發。回傳被剋方之字位集合。
+// 沖宜並列：只有相鄰兩柱（年月、月日、日時）之地支才成沖；隔柱之遠沖不成沖。
+// 土沖（書35、359四庫論）：辰戌（戌土沖辰）、丑未（皆成土旺）相鄰才成沖 → 燥沖濕；雙方所藏金木水火皆傷成廢土（藏干刪除），本氣土不動。
+// 書例佐證雙方皆傷：68頁「戌為關鍵字，惜辰戌沖壞」（燥方戌之丁火亦壞）、78頁「丑未沖而根拔」（未藏丁）、74頁「四庫全沖，喜要妙全傷」。
+function tuChongSet(){
+  var PAIR={"辰":"戌","戌":"辰","丑":"未","未":"丑"};
+  function zv(id){var e=document.getElementById(id);return e?(e.value||'').trim():'';}
+  var out={};
+  [['yZ','mZ'],['mZ','dZ'],['dZ','hZ']].forEach(function(pr){var a=zv(pr[0]),b=zv(pr[1]);if(!a||!b)return;
+    if(PAIR[a]===b){out[pr[0]]=true;out[pr[1]]=true;}});
+  return out;
+}
+var TUCHONG_LOSS={"水":1,"木":1,"火":1,"金":1}; // 土沖時藏干會傷成廢土之五行（書359：沖則所藏之金、木、水、火皆傷，而成廢土）
+function chongCangSet(){
+  var VICT={"午":"子","寅":"申","卯":"酉","巳":"亥"}; // 被剋方:剋方
+  function zv(id){var e=document.getElementById(id);return e?(e.value||'').trim():'';}
+  var out={};
+  [['yZ','mZ'],['mZ','dZ'],['dZ','hZ']].forEach(function(pr){var a=zv(pr[0]),b=zv(pr[1]);if(!a||!b)return;
+    if(VICT[a]===b)out[pr[0]]=true;   // a 被 b 剋
+    if(VICT[b]===a)out[pr[1]]=true;   // b 被 a 剋
+  });
+  return out;
+}
+var LIUPO={"子":"酉","酉":"子","午":"卯","卯":"午","申":"巳","巳":"申","寅":"亥","亥":"寅","辰":"丑","丑":"辰","戌":"未","未":"戌"}; // 地支六破（子酉·午卯·申巳·寅亥·辰丑·戌未）
+var YANGREN={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"}; // 天干羊刃（陽干）
+var SI_ZHENG=["子","午","卯","酉"]; // 四陽刃（四正）
+var SI_SHENG=["寅","申","巳","亥"]; // 四長生
+var SI_MU=["辰","戌","丑","未"];    // 四墓庫
+var SANHE=[["申","子","辰","水"],["亥","卯","未","木"],["寅","午","戌","火"],["巳","酉","丑","金"]]; // 地支三合局
+
+function rpSec(title,arr){
+  return '<div class="rp-sec"><div class="rp-title">'+title+'</div>'+
+    (arr.length?('<div class="rp-hit">'+arr.join('<br>')+'</div>'):'<div class="rp-none">無</div>')+'</div>';
+}
+function generateReport(){
+  var blk=document.getElementById('comboReportBlock');
+  var btn=document.getElementById('reportBtn');
+  if(blk.style.display==='block'){ // 已開啟 → 收合
+    blk.style.display='none';if(btn)btn.textContent='產生組合分析報告';return;
+  }
+  var pos=['年','月','日','時'];
+  var g=['yG','mG','dG','hG'].map(function(id){return (document.getElementById(id).value||'').trim();});
+  var z=['yZ','mZ','dZ','hZ'].map(function(id){return (document.getElementById(id).value||'').trim();});
+  if(!g.some(Boolean)&&!z.some(Boolean)){alert('請先排盤或填入八字');return;}
+  var html='',i,j,a,b,el;
+  // 天干羊刃（有發生才提醒）
+  var dm=g[2],blade=YANGREN[dm],reo=[];
+  if(blade)z.forEach(function(zz,k){if(zz===blade)reo.push(pos[k]+'支');});
+  if(reo.length)html+='<div class="rp-warn">⚑ 羊刃：日主「'+dm+'」羊刃在「'+blade+'」，見於 '+reo.join('、')+'。</div>';
+  // 1 天干化合（貼鄰）
+  var he=[];
+  var kd=resolveKe().killed,gid=['yG','mG','dG','hG'],zid=['yZ','mZ','dZ','hZ'];
+  for(i=0;i<3;i++){a=g[i];b=g[i+1];if(a&&b&&HEHUA[a]===b){el=HEHUA_EL[a+b]||HEHUA_EL[b+a]||'';var xing=HEHUA_XING[a+b]||HEHUA_XING[b+a]||'';var dead=(kd[gid[i]]||kd[gid[i+1]]);var hc=huaCheng(el);he.push(pos[i]+'干'+a+'＋'+pos[i+1]+'干'+b+'（'+xing+'）'+(dead?'<b style="color:#d21e1e">一方被剋，不算合</b>':('<b>主剋合·綁住</b>（兩者皆不管事）→ '+(hc?('全局氣勢足，化'+el):('氣勢不足，僅合絆、不化')))));}}
+  html+=rpSec('1. 天干五合（主剋合：綁住兩字、皆不管事；需貼鄰；一方被剋即不算合；化須全局氣勢）',he);
+  // 1b 天干戰（相鄰、同性相剋）
+  var zhan=[],kdz=resolveKe().killed,gid2=['yG','mG','dG','hG'];
+  for(i=0;i<3;i++){a=g[i];b=g[i+1];if(!a||!b)continue;var ea=GAN_EL[a],eb=GAN_EL[b];if(!ea||!eb)continue;
+    if((!!GAN_YANG[a])!==(!!GAN_YANG[b]))continue;var aKe=(KE[ea]===eb),bKe=(KE[eb]===ea);if(!aKe&&!bKe)continue;
+    var atkId=aKe?gid2[i]:gid2[i+1],atkCh=aKe?a:b,vicCh=aKe?b:a;var cheng=!kdz[atkId];
+    zhan.push(pos[i]+'干'+a+'↔'+pos[i+1]+'干'+b+'（同'+(GAN_YANG[a]?'陽':'陰')+'）<b style="color:#b00020">戰</b>：'+atkCh+'剋'+vicCh+'，'+(cheng?'成立':'<span style="color:#9a9a9a">剋者'+atkCh+'已被剋制，戰不成立</span>'));}
+  html+=rpSec('1b. 天干戰（相鄰·同性相剋＝無情之剋；力量 沖＞戰＞剋＞洩＞耗；剋者被剋制則不成立）',zhan);
+  // 2 地支六合（貼鄰）
+  var lh=[];
+  for(i=0;i<3;i++){a=z[i];b=z[i+1];if(a&&b&&LIUHE[a]===b){el=LIUHE_EL[a+b]||LIUHE_EL[b+a]||'';var dead2=(kd[zid[i]]||kd[zid[i+1]]);var hc2=huaCheng(el);lh.push(pos[i]+'支'+a+'＋'+pos[i+1]+'支'+b+' 六合'+(dead2?'<b style="color:#d21e1e">（一方被剋）</b>':(el?(' → '+(hc2?('氣勢足，化'+el):'會合加強（未化）')):'')));}}
+  html+=rpSec('2. 地支六合（會性·加強，力量最小；需貼鄰；子丑濕土·午未燥土；化須全局氣勢）',lh);
+  // 3 地支六沖（沖宜並列：只有相鄰兩柱成沖；隔柱、遠沖一律不算、不列）
+  var ch=[];
+  for(i=0;i<3;i++){j=i+1;a=z[i];b=z[j];if(a&&b&&LIUCHONG[a]===b){
+    if(j===i+1){var tuc=({"辰戌":1,"戌辰":1,"丑未":1,"未丑":1})[a+b],VK={"午":"子","寅":"申","卯":"酉","巳":"亥"},vic=(VK[a]===b)?a:((VK[b]===a)?b:'');
+      ch.push(pos[i]+'支'+a+' ↔ '+pos[j]+'支'+b+' <b>相沖</b>'+(tuc?'<span style="color:#8a6d3b">（土沖·'+(a==='辰'||a==='戌'?'戌土沖辰':'丑未沖，皆成土旺')+'：雙方所藏金木水火皆傷，成廢土）</span>':(vic?'<span style="color:#c2410c">（<b>沖之剋</b>：'+ZHI_EL[VK[vic]]+'剋'+ZHI_EL[vic]+'，被剋方'+vic+'之藏干全消）</span>':'')));}}}
+  html+=rpSec('3. 地支六沖（沖宜並列：只算相鄰兩柱，無遠沖、無隔柱沖）',ch);
+  // 3b 地支六破（不限貼鄰）
+  var po=[];
+  // 標準地支六破已取消，只保留 午破酉＝火剋金（官刃破格）
+  var wy=[];for(i=0;i<4;i++)for(j=i+1;j<4;j++){var za=z[i],zb=z[j];if((za==='午'&&zb==='酉')||(za==='酉'&&zb==='午')){var wp=(za==='午')?pos[i]:pos[j],yp=(za==='酉')?pos[i]:pos[j];wy.push(wp+'支午 ╳ '+yp+'支酉 <b style="color:#9a3f6b">午破酉（火剋金）</b>');}}
+  html+=rpSec('3b. 地支破（僅午破酉＝火剋金·官刃破格；標準六破已取消）',wy);
+  if(wy.length)html+='<div class="rp-warn">⚑ <b>官刃破格</b>：命中「午剋酉」＝火（官殺）剋金（刃），午破酉、官刃破格。</div>';
+  // 4/5/6
+  function inGroup(arr){var r=[];z.forEach(function(zz,k){if(zz&&arr.indexOf(zz)>=0)r.push(pos[k]+'支'+zz);});return r;}
+  html+=rpSec('4. 四陽刃（子午卯酉）',inGroup(SI_ZHENG));
+  html+=rpSec('5. 四長生（寅申巳亥）',inGroup(SI_SHENG));
+  html+=rpSec('6. 四墓庫（辰戌丑未）',inGroup(SI_MU));
+  // 7 地支三會（同級；被剋不成會；三會＝相鄰、遙會＝隔柱、半會＝相鄰兩支）
+  var edgesR=resolveKe().edges;
+  var sh=[];
+  detectHui(z,edgesR).forEach(function(h){
+    var two=(h.chars.length===2),label;
+    if(two)label=h.chars.join('')+' '+h.type+h.el+(h.strong?'（含中心·有力）':'（缺中心）');
+    else label=h.chars.join('')+' '+h.type+h.el+'局';
+    sh.push(label);
+  });
+  html+=rpSec('7. 地支三會＝三合（加強力量）：三會=三支相鄰、遙會=三支隔柱；兩支即成會→含中心祿刃〔子午卯酉〕＝半會(有力)、缺中心＝遠會(較弱)',sh);
+  // 7b 一方（方局）：寅卯辰木·巳午未火·申酉戌金·亥子丑水；力量次於三會
+  var FANG=[["寅","卯","辰","木"],["巳","午","未","火"],["申","酉","戌","金"],["亥","子","丑","水"]];
+  var fh=[];
+  FANG.forEach(function(gp){var hit=[];z.forEach(function(zz,k){if(zz&&gp.indexOf(zz)>=0&&gp.indexOf(zz)<3)hit.push({p:pos[k],z:zz,ord:gp.indexOf(zz)});});
+    if(hit.length>=2){var full=(hit.length>=3);fh.push(hit.map(function(x){return x.p+'支'+x.z;}).join('＋')+' '+(full?'成方（'+gp[3]+'方）':'半方（'+gp[3]+'）'));}});
+  html+=rpSec('7b. 一方（方局：寅卯辰·巳午未·申酉戌·亥子丑｜力量次於三會，大於六合）',fh);
+  document.getElementById('comboReport').innerHTML=html;
+  blk.style.display='block';if(btn)btn.textContent='收合組合分析報告';
+  blk.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+var EL_CLASS={"木":"el-mu","火":"el-huo","土":"el-tu","金":"el-jin","水":"el-shui"};
+// 地支土顯示標籤（溼／燥土 + 支性陰陽）
+var ZHI_TU={"辰":"溼土-陽","戌":"燥土-陽","丑":"溼土-陰","未":"燥土-陰"};
+// 陰陽氣：木火＝陽、金水＝陰
+// 天干土：戊＝陽、己＝陰；地支土分溼／燥：溼土(辰、丑)＝陰、燥土(未、戌)＝陽
+function yinYang(el,ch){
+  if(el==='木'||el==='火')return '陽';
+  if(el==='金'||el==='水')return '陰';
+  if(el==='土'){
+    if(ch==='戊')return '陽';           // 天干陽土
+    if(ch==='己')return '陰';           // 天干陰土
+    if(ch==='辰'||ch==='丑')return '陰'; // 地支溼土
+    if(ch==='未'||ch==='戌')return '陽'; // 地支燥土
+  }
+  return '';
+}
+
+function leapMonth(y){return lunarInfo[y-1900]&0xf;}
+function leapDays(y){return leapMonth(y)?((lunarInfo[y-1900]&0x10000)?30:29):0;}
+function monthDays(y,m){return (lunarInfo[y-1900]&(0x10000>>m))?30:29;}
+function lYearDays(y){var i,s=348;for(i=0x8000;i>0x8;i>>=1)s+=(lunarInfo[y-1900]&i)?1:0;return s+leapDays(y);}
+
+// 國曆 → 農曆（含閏月）
+function solar2lunar(y,m,d){
+  var base=Date.UTC(1900,0,31),obj=Date.UTC(y,m-1,d);
+  var offset=Math.round((obj-base)/86400000);
+  var temp=0,ly=1900;
+  for(ly=1900;ly<2101&&offset>0;ly++){temp=lYearDays(ly);offset-=temp;}
+  if(offset<0){offset+=temp;ly--;}
+  var leap=leapMonth(ly),isLeap=false,lm;
+  for(lm=1;lm<13&&offset>0;lm++){
+    if(leap>0&&lm==(leap+1)&&isLeap==false){--lm;isLeap=true;temp=leapDays(ly);}
+    else{temp=monthDays(ly,lm);}
+    if(isLeap==true&&lm==(leap+1))isLeap=false;
+    offset-=temp;
+  }
+  if(offset==0&&leap>0&&lm==leap+1){if(isLeap){isLeap=false;}else{isLeap=true;--lm;}}
+  if(offset<0){offset+=temp;--lm;}
+  return {year:ly,month:lm,day:offset+1,isLeap:isLeap};
+}
+function lunarStr(o){return "農曆 "+o.year+" 年 "+(o.isLeap?'<span class="leap">閏</span>':"")+CN_MONTH[o.month]+"月"+CN_DAY[o.day];}
+
+// 干支
+function offsetDays(y,m,d){return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1900,0,1))/86400000);}
+function dayGZidx(y,m,d){return ((offsetDays(y,m,d)+10)%60+60)%60;}   // 1900-01-01=甲戌(10)
+function gz(idx){return GAN[idx%10]+ZHI[idx%12];}
+
+// ===== 太陽視黃經：截斷 VSOP87D（精度約 1 分鐘），逐一反解各節氣時刻 =====
+var VS_L0=[[175347046,0,0],[3341656,4.6692568,6283.07585],[34894,4.6261,12566.1517],
+[3497,2.7441,5753.3849],[3418,2.8289,3.5231],[3136,3.6277,77713.7715],
+[2676,4.4181,7860.4194],[2343,6.1352,3930.2097],[1324,0.7425,11506.7698],
+[1273,2.0371,529.691],[1199,1.1096,1577.3435],[990,5.233,5884.927],
+[902,2.045,26.298],[857,3.508,398.149],[780,1.179,5223.694],
+[753,2.533,5507.553],[505,4.583,18849.228],[492,4.205,775.523],
+[357,2.92,0.067],[317,5.849,11790.629],[284,1.899,796.298],
+[271,0.315,10977.079],[243,0.345,5486.778],[206,4.806,2544.314],
+[205,1.869,5573.143],[202,2.458,6069.777],[156,0.833,213.299],
+[132,3.411,2942.463],[126,1.083,20.775],[115,0.645,0.98],
+[103,0.636,4694.003],[102,0.976,15720.839],[102,4.267,7.114],
+[99,6.21,2146.17],[98,0.68,155.42],[86,5.98,161000.69],
+[85,1.3,6275.96],[85,3.67,71430.7],[80,1.81,17260.15],
+[79,3.04,12036.46],[75,1.76,5088.63],[74,3.5,3154.69],
+[74,4.68,801.82],[70,0.83,9437.76],[62,3.98,8827.39],
+[61,1.82,7084.9],[57,2.78,6286.6],[56,4.39,14143.5],
+[56,3.47,6279.55],[52,0.19,12139.55],[52,1.33,1748.02],
+[51,0.28,5856.48],[49,0.49,1194.45],[41,5.37,8429.24],
+[41,2.4,19651.05],[39,6.17,10447.39],[37,6.04,10213.29],
+[37,2.57,1059.38],[36,1.71,2352.87],[36,1.78,6812.77],
+[33,0.59,17789.85],[30,0.44,83996.85],[30,2.74,1349.87],[25,3.16,4690.48]];
+var VS_L1=[[628331966747,0,0],[206059,2.678235,6283.07585],[4303,2.6351,12566.1517],
+[425,1.59,3.523],[119,5.796,26.298],[109,2.966,1577.344],
+[93,2.59,18849.23],[72,1.14,529.69],[68,1.87,398.15],
+[67,4.41,5507.55],[59,2.89,5223.69],[56,2.17,155.42],
+[45,0.4,796.3],[36,0.47,775.52],[29,2.65,7.11],
+[21,5.34,0.98],[19,1.85,5486.78],[19,4.97,213.3],
+[17,2.99,6275.96],[16,0.03,2544.31],[16,1.43,2146.17],
+[15,1.21,10977.08],[12,2.83,1748.02],[12,3.26,5088.63],
+[12,5.27,1194.45],[12,2.08,4694],[11,0.77,553.57],
+[10,1.3,6286.6],[10,4.24,1349.87],[9,2.7,242.73],
+[9,5.64,951.72],[8,5.3,2352.87],[6,2.65,9437.76],[6,4.67,4690.48]];
+var VS_L2=[[52919,0,0],[8720,1.0721,6283.0758],[309,0.867,12566.152],
+[27,0.05,3.52],[16,5.19,26.3],[16,3.68,155.42],
+[10,0.76,18849.23],[9,2.06,77713.77],[7,0.83,775.52],
+[5,4.66,1577.34],[4,1.03,7.11],[4,3.44,5573.14],
+[3,5.14,796.3],[3,6.05,5507.55],[3,1.19,242.73],
+[3,6.12,529.69],[3,0.31,398.15],[3,2.28,553.57],[2,4.38,5223.69],[2,3.75,0.98]];
+var VS_L3=[[289,5.844,6283.076],[35,0,0],[17,5.49,12566.15],[3,5.2,155.42],[1,4.72,3.52],[1,5.3,18849.23],[1,5.97,242.73]];
+var VS_L4=[[114,3.142,0],[8,4.13,6283.08],[1,3.84,12566.15]];
+var VS_L5=[[1,3.14,0]];
+function vsSeries(t,tau){var s=0;for(var i=0;i<t.length;i++)s+=t[i][0]*Math.cos(t[i][1]+t[i][2]*tau);return s;}
+function sunLon(jde){ // 入參為力學時 JDE
+  var tau=(jde-2451545.0)/365250.0;
+  var L=(vsSeries(VS_L0,tau)+vsSeries(VS_L1,tau)*tau+vsSeries(VS_L2,tau)*tau*tau+vsSeries(VS_L3,tau)*tau*tau*tau+vsSeries(VS_L4,tau)*Math.pow(tau,4)+vsSeries(VS_L5,tau)*Math.pow(tau,5))*1e-8;
+  var sun=L*180/Math.PI+180; // 太陽地心黃經
+  var T=(jde-2451545.0)/36525.0;
+  sun-=0.09033/3600; // FK5
+  var om=(125.04452-1934.136261*T)*Math.PI/180;
+  var Ls=(280.4665+36000.7698*T)*Math.PI/180;
+  var Lm=(218.3165+481267.8813*T)*Math.PI/180;
+  var dpsi=(-17.20*Math.sin(om)-1.32*Math.sin(2*Ls)-0.23*Math.sin(2*Lm)+0.21*Math.sin(2*om))/3600; // 章動
+  sun+=dpsi-20.4898/3600; // 光行差
+  return ((sun%360)+360)%360;
+}
+function jdFromYMD(y,m,d,hour){
+  if(m<=2){y-=1;m+=12;}
+  var A=Math.floor(y/100),B=2-A+Math.floor(A/4);
+  return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5+(hour||0)/24;
+}
+function deltaT(y){var t=(y-2000)/100;return (62.92+32.217*t+55.89*t*t)/86400;} // ΔT(日)，近似
+// 反解某目標黃經、離 refLocalJD 最近之交節（回傳當地 JD）
+function termNear(Y,refLocalJD,targetLon){
+  var jde=refLocalJD-8/24+deltaT(Y);
+  for(var i=0;i<9;i++){var L=sunLon(jde);var dL=(((targetLon-L)%360)+540)%360-180;jde+=dL*(365.2422/360);}
+  return jde-deltaT(Y)+8/24;
+}
+function solarTermLocalJD(Y,termIdx){ // termIdx 0=小寒…,2=立春
+  var seed=[[1,6],[1,20],[2,4],[2,19],[3,6],[3,21],[4,5],[4,20],[5,6],[5,21],[6,6],[6,21],
+            [7,7],[7,23],[8,8],[8,23],[9,8],[9,23],[10,8],[10,24],[11,7],[11,22],[12,7],[12,22]];
+  var target=(285+15*termIdx)%360;
+  return termNear(Y,jdFromYMD(Y,seed[termIdx][0],seed[termIdx][1],12),target);
+}
+// 十二節（月柱起點）：名稱、黃經
+var JIE=[["立春",315],["驚蟄",345],["清明",15],["立夏",45],["芒種",75],["小暑",105],
+["立秋",135],["白露",165],["寒露",195],["立冬",225],["大雪",255],["小寒",285]];
+
+// 綜合排四柱（時支 hourBranch 0=子…；isLateZi=晚子時；hourClock=出生時鐘點，供交節比對）
+function fourPillars(y,m,d,hourBranch,isLateZi,hourClock){
+  if(hourClock==null)hourClock=12; // 未選時辰以中午估
+  var localJD=jdFromYMD(y,m,d,hourClock); // 以實際出生時辰比對節氣
+  var lichun=solarTermLocalJD(y,2);
+  var effY=(localJD<lichun)?y-1:y;
+  var yIdx=((effY-4)%60+60)%60,yGan=yIdx%10;
+  var Lin=sunLon(localJD-8/24+deltaT(y));
+  var mOrder=Math.floor(((((Lin-315)%360)+360)%360)/30);
+  var mBranch=(mOrder+2)%12;
+  var firstStem=(yGan%5*2+2)%10;
+  var mGan=(firstStem+mOrder)%10;
+  var dIdx=dayGZidx(y,m,d),dGan=dIdx%10;
+  var stemForHour=isLateZi?((dIdx+1)%10):dGan;
+  var hGan=(stemForHour%5*2+hourBranch)%10;
+  // 本月起始之節（供顯示核對）
+  var jieName=JIE[mOrder][0];
+  var jieJD=termNear(y,localJD,JIE[mOrder][1]);
+  return {
+    year:GAN[yIdx%10]+ZHI[yIdx%12],
+    month:GAN[mGan]+ZHI[mBranch],
+    day:gz(dIdx),
+    hour:GAN[hGan]+ZHI[hourBranch],
+    effYear:effY, gz:gz(yIdx),
+    lichunJD:lichun, jieName:jieName, jieJD:jieJD
+  };
+}
+// JD → 當地日期時間字串
+function jdToStr(jd){
+  var z=jd+0.5,Z=Math.floor(z),F=z-Z,A=Z;
+  if(Z>=2299161){var a=Math.floor((Z-1867216.25)/36524.25);A=Z+1+a-Math.floor(a/4);}
+  var B=A+1524,C=Math.floor((B-122.1)/365.25),D=Math.floor(365.25*C),E=Math.floor((B-D)/30.6001);
+  var day=B-D-Math.floor(30.6001*E)+F,mo=(E<14)?E-1:E-13,yr=(mo>2)?C-4716:C-4715;
+  var dd=Math.floor(day),hf=(day-dd)*24,hh=Math.floor(hf),mm=Math.round((hf-hh)*60);
+  if(mm==60){mm=0;hh++;}
+  function p(n){return (n<10?'0':'')+n;}
+  return yr+'-'+p(mo)+'-'+p(dd)+' '+p(hh)+':'+p(mm);
+}
+
+/* ===================== 介面連動 ===================== */
+(function init(){
+  var yr=document.getElementById('gYear');
+  var sy='<option value="">年</option>';for(var g=1;g<=188;g++)sy+='<option value="'+g+'">'+g+'</option>';yr.innerHTML=sy; // 民國1(1912)〜188(2099)
+  yr.value='60'; // 預設民國60年(1971)，可上下選
+  var mo=document.getElementById('gMonth'),da=document.getElementById('gDay');
+  var s='<option value="">月</option>';for(var i=1;i<=12;i++)s+='<option value="'+i+'">'+i+'</option>';mo.innerHTML=s;
+  s='<option value="">日</option>';for(var j=1;j<=31;j++)s+='<option value="'+j+'">'+j+'</option>';da.innerHTML=s;
+  // 八字四柱干支下拉選單
+  ['y','m','d','h'].forEach(function(p){
+    var g=document.getElementById(p+'G');
+    if(g){var s='<option value="">干</option>';GAN.forEach(function(x){s+='<option>'+x+'</option>';});g.innerHTML=s;}
+    populateZhiOptions(document.getElementById(p+'Z'),'');
+  });
+  var box=document.getElementById('dayunPillars'),h='';
+  for(var k=1;k<=7;k++)h+='<div class="pillar"><div class="du-mark" id="du'+k+'mk"></div><div class="pname">'+k+'運</div><input class="gan" id="du'+k+'G" maxlength="2" placeholder="干"><input class="zhi" id="du'+k+'Z" maxlength="2" placeholder="支"><div class="subline"><input id="du'+k+'A" placeholder="歲"></div></div>';
+  box.innerHTML=h;
+  fillLiunian();
+})();
+
+// 六十甲子序號
+function gzIndexOf(s){var g=GAN.indexOf(s[0]),z=ZHI.indexOf(s[1]);for(var n=0;n<60;n++)if(n%10===g&&n%12===z)return n;return -1;}
+// 大運：以月柱為主，1運＝月柱下一組；順排 mi+i、逆排 mi-i，連寫7組
+function fillDayun(monthGZ,reverse){
+  var mi=gzIndexOf(monthGZ);if(mi<0)return;
+  for(var i=1;i<=7;i++){
+    var idx=((mi+(reverse?-i:i))%60+60)%60;
+    var g=document.getElementById('du'+i+'G'),z=document.getElementById('du'+i+'Z');
+    if(g)g.value=GAN[idx%10];if(z)z.value=ZHI[idx%12];
+  }
+}
+// 流年天干對大運天干的五行關係
+function ganRel(a,b){
+  var ea=GAN_EL[a],eb=GAN_EL[b];if(!ea||!eb)return '';
+  if(ea===eb)return '比和（同氣）';
+  if(SHENG[ea]===eb)return '流年生大運（洩）';
+  if(SHENG[eb]===ea)return '大運生流年（得生）';
+  if(KE[ea]===eb)return '<span class="rk">流年剋大運</span>';
+  if(KE[eb]===ea)return '<span class="rk">大運剋流年</span>';
+  return '';
+}
+// 流年地支對大運地支的關係（合／沖／三合／伏吟）
+function zhiRel(a,b){
+  if(!a||!b)return '';
+  if(a===b)return '同支（伏吟）';
+  if(LIUCHONG[a]===b)return '<span class="rk">六沖</span>';
+  if(LIUHE[a]===b){var el=LIUHE_EL[a+b]||LIUHE_EL[b+a]||'';return '<span class="rs">六合'+(el?('化'+el):'')+'</span>';}
+  for(var i=0;i<SANHE.length;i++){var t=SANHE[i];if(t.indexOf(a)>=0&&t.indexOf(b)>=0)return '<span class="rs">半會'+t[3]+'</span>';}
+  return '';
+}
+// 流年：今年起往後三年，干支＋十神（以日主）；並與自己的大運比對；立春換年
+// 大運／流年地支與本命四支相沖：相剋之沖輸的一方藏干全消、贏的一方不受影響；土沖兩邊庫物（金木水火）皆傷。吉凶看被沖掉的是喜用（不利）或忌神（好事）
+function chongWithBenming(zz,who){
+  if(!zz)return [];
+  var VICT={"午":"子","寅":"申","卯":"酉","巳":"亥"},TU={"辰戌":1,"戌辰":1,"丑未":1,"未丑":1},POS={yZ:'年支',mZ:'月支',dZ:'日支',hZ:'時支'};
+  var R=window.__wushen||{},out=[];
+  function lost(ch,onlyNonTu){var h=(HIDDEN[ch]||'').slice(1),els=[];for(var i=0;i<h.length;i++){var e=GAN_EL[h.charAt(i)];if(!e)continue;if(onlyNonTu&&e==='土')continue;els.push(h.charAt(i)+e);}return els;}
+  function judge(items){return items.map(function(x){var e=x.slice(-1),r=R[e]||'';
+    if(/用神|喜神|要神|妙神/.test(r))return '<span style="color:#c0392b">'+x+'〔'+r+'〕✗</span>';
+    if(/忌/.test(r))return '<span style="color:#0d7a86">'+x+'〔'+r+'〕✓好事</span>';
+    return x+(r?'〔'+r+'〕':'');}).join('、');}
+  ['yZ','mZ','dZ','hZ'].forEach(function(p){var el=document.getElementById(p);var bz=el?(el.value||'').trim():'';if(!bz||LIUCHONG[zz]!==bz)return;
+    var line=who+zz+' ↔ 本命'+POS[p]+bz+'：';
+    if(TU[zz+bz]){var a=lost(zz,true),b=lost(bz,true);
+      line+='土沖，兩邊庫物皆傷 → 本命'+bz+'失 '+(b.length?judge(b):'—')+'；'+who+zz+'失 '+(a.length?judge(a):'—');}
+    else{var winner=(VICT[bz]===zz)?zz:(VICT[zz]===bz?bz:''),loserIsBen=(winner===zz);
+      var loser=loserIsBen?bz:zz,ls=lost(loser,false);
+      line+=winner+'沖'+loser+'（'+ZHI_EL[winner]+'剋'+ZHI_EL[loser]+'）→ '+(loserIsBen?'<b>本命'+POS[p]+bz+'被沖</b>，藏干全消：':'本命'+bz+'為主剋方、沒事；'+who+zz+'被沖，藏干全消：')+(ls.length?judge(ls):'（只有本氣，無藏干可消）');}
+    out.push(line);});
+  return out;
+}
+function fillLiunian(){
+  var box=document.getElementById('liunianPillars');if(!box)return;
+  var dgan=(document.getElementById('dG')?document.getElementById('dG').value:'').trim();
+  var now=new Date();
+  var Y=now.getFullYear();
+  var jdNow=jdFromYMD(Y,now.getMonth()+1,now.getDate(),now.getHours()+now.getMinutes()/60);
+  var lichun=solarTermLocalJD(Y,2);            // 當年立春
+  if(jdNow<lichun)Y=Y-1;                        // 立春前仍算前一年
+  // 讀取大運七步（干支＋起運虛歲），供流年落運比對
+  var bY=(typeof birthCtx!=='undefined'&&birthCtx&&birthCtx.y)?birthCtx.y:null;
+  var du=[];
+  for(var s=1;s<=7;s++){
+    var eg=document.getElementById('du'+s+'G'),ez=document.getElementById('du'+s+'Z'),ea=document.getElementById('du'+s+'A');
+    du.push({g:eg?(eg.value||'').trim():'',z:ez?(ez.value||'').trim():'',a:ea?parseInt(ea.value||'',10):NaN});
+  }
+  // 現行大運：以此時（當年 Y）之虛歲落在第幾步；大運段於該步上方標綠勾
+  var xsNow=bY?(Y-bY+1):NaN, activeStep=-1;
+  if(!isNaN(xsNow))for(var s3=0;s3<du.length;s3++){if(!isNaN(du[s3].a)&&xsNow>=du[s3].a&&xsNow<du[s3].a+10){activeStep=s3;break;}}
+  for(var s4=1;s4<=7;s4++){var mkb=document.getElementById('du'+s4+'mk');if(mkb)mkb.innerHTML=((s4-1)===activeStep)?'<span class="du-now-check" title="此時正在走的大運">✓</span>':'';}
+  var h='';
+  // 流年旁並列「現行大運」柱（天干地支＋十神＋五行），使流年同時含大運與當年之干支
+  if(activeStep>=0){var ddg=du[activeStep].g,ddz=du[activeStep].z;
+    var dsg=dgan?tenGod(dgan,ddg):'';var dbz=(HIDDEN[ddz]||'').charAt(0);var dsz=(dgan&&dbz)?tenGod(dgan,dbz):'';
+    var dge=GAN_EL[ddg]||'',dgc=dge?EL_CLASS[dge]:'';var dze=ZHI_EL[ddz]||'',dzl=(dze==='土'&&ZHI_TU[ddz])?ZHI_TU[ddz]:dze,dzc=dze?EL_CLASS[dze]:'';
+    h+='<div class="pillar ln-dayun"><div class="pname"><span class="du-now-tag">✓現行大運</span>第'+(activeStep+1)+'運</div>'
+      +'<div class="lchar lgan"><span class="lc">'+ddg+'</span>'+(dsg?'<span class="shen">'+dsg+'</span>':'')+'<div class="wx-el '+dgc+'">'+dge+'</div></div>'
+      +'<div class="lchar lzhi"><span class="lc">'+ddz+'</span>'+(dsz?'<span class="shen">'+dsz+'</span>':'')+'<div class="wx-el '+dzc+'">'+dzl+'</div></div>'
+      +'<div class="lncmp"><div>虛 '+xsNow+' 歲起 '+(isNaN(du[activeStep].a)?'':('（'+du[activeStep].a+'〜'+(du[activeStep].a+9)+'歲）'))+'</div>'
+      +(function(){var L=chongWithBenming(ddz,'大運');return L.length?'<div class="ln-chong" style="font-size:11px;line-height:1.45;margin-top:3px;color:#7a3b1f">沖本命：'+L.join('<br>')+'</div>':'';})()+'</div></div>';
+  }
+  for(var k=0;k<3;k++){
+    var yr=Y+k, idx=((yr-4)%60+60)%60;
+    var g=GAN[idx%10], z=ZHI[idx%12], mg=yr-1911;
+    var sg=dgan?tenGod(dgan,g):'';
+    var bz=(HIDDEN[z]||'').charAt(0);
+    var sz=(dgan&&bz)?tenGod(dgan,bz):'';
+    var ge=GAN_EL[g]||'', gcls=ge?EL_CLASS[ge]:'';
+    var ze=ZHI_EL[z]||'', zlbl=(ze==='土'&&ZHI_TU[z])?ZHI_TU[z]:ze, zcls=ze?EL_CLASS[ze]:'';
+    // 與大運比對：本流年落在第幾步大運，並比對干支
+    var cmp='';
+    if(bY){
+      var xs=yr-bY+1; // 虛歲
+      var step=-1;
+      for(var s2=0;s2<du.length;s2++){if(!isNaN(du[s2].a)&&xs>=du[s2].a&&xs<du[s2].a+10){step=s2;break;}}
+      if(step<0){
+        var pre=(!isNaN(du[0].a)&&xs<du[0].a)?'虛'+xs+'歲・未起運':'虛'+xs+'歲・運程外';
+        cmp='<div class="lncmp"><div>'+pre+'</div></div>';
+      }else{
+        var dg=du[step].g,dz=du[step].z;
+        var gr=ganRel(g,dg),zr=zhiRel(z,dz);
+        var chL=chongWithBenming(z,'流年');
+        cmp='<div class="lncmp"><div class="du">虛'+xs+'歲・第'+(step+1)+'運 <b>'+dg+dz+'</b></div>'
+          +'<div>干：'+(gr||'—')+'</div><div>支：'+(zr||'—')+'</div>'
+          +(chL.length?'<div class="ln-chong" style="font-size:11px;line-height:1.45;margin-top:3px;color:#7a3b1f">沖本命：'+chL.join('<br>')+'</div>':'')+'</div>';
+      }
+    }else{
+      cmp='<div class="lncmp"><div>（排盤後顯示落運）</div></div>';
+    }
+    h+='<div class="pillar"><div class="pname">'+yr+'<br><span class="lmg">民'+mg+'</span></div>'
+      +'<div class="lchar lgan"><span class="lc">'+g+'</span>'+(sg?'<span class="shen">'+sg+'</span>':'')+'<div class="wx-el '+gcls+'">'+ge+'</div></div>'
+      +'<div class="lchar lzhi"><span class="lc">'+z+'</span>'+(sz?'<span class="shen">'+sz+'</span>':'')+'<div class="wx-el '+zcls+'">'+zlbl+'</div></div>'
+      +cmp+'</div>';
+  }
+  box.innerHTML=h;
+}
+// 大運順逆狀態
+var dayunDir='forward',dayunNeedReverse=false,dayunMonthGZ='';
+function toggleDayunDir(){
+  dayunDir=(dayunDir==='forward')?'reverse':'forward';
+  var b=document.getElementById('dayunDirBtn');
+  if(b)b.textContent=(dayunDir==='forward')?'逆排':'順排（還原）';
+  if(dayunMonthGZ)fillDayun(dayunMonthGZ,dayunDir==='reverse');
+  computeQiyun();
+}
+// 起運歲數：3日折1歲；順排數到下一個節、逆排數到上一個節
+var birthCtx=null;
+function computeQiyun(){
+  var note=document.getElementById('qiyunNote');
+  if(!birthCtx){for(var k=1;k<=7;k++){var a0=document.getElementById('du'+k+'A');if(a0)a0.value='';}if(note)note.textContent='';return;}
+  var y=birthCtx.y,m=birthCtx.m,d=birthCtx.d,hr=(birthCtx.hour==null?12:birthCtx.hour);
+  var birthJD=jdFromYMD(y,m,d,hr);
+  var JIElon=[315,345,15,45,75,105,135,165,195,225,255,285]; // 十二節黃經
+  var terms=[];
+  [y-1,y,y+1].forEach(function(Y){JIElon.forEach(function(lon){terms.push(termNear(Y,jdFromYMD(Y,6,1,12),lon));});});
+  terms.sort(function(a,b){return a-b;});
+  var next=null,prev=null,i;
+  for(i=0;i<terms.length;i++){if(terms[i]>birthJD){next=terms[i];break;}}
+  for(i=terms.length-1;i>=0;i--){if(terms[i]<birthJD){prev=terms[i];break;}}
+  var reverse=(dayunDir==='reverse');
+  var days=reverse?(birthJD-prev):(next-birthJD);
+  var yr=days/3;
+  var Y=Math.floor(yr),mo=Math.round((yr-Y)*12);if(mo>=12){Y++;mo-=12;}
+  var xu=Y+1; // 虛歲起運（出生即1歲，不從0起）
+  for(var k=1;k<=7;k++){var a=document.getElementById('du'+k+'A');if(a)a.value=(xu+10*(k-1));}
+  if(note)note.innerHTML='起運：<b style="color:var(--accent)">虛歲 '+xu+' 歲</b> 起（實約 '+Y+' 歲'+(mo>0?(' '+mo+' 個月'):'')+'；'+(reverse?'逆排、往前數到上一個節':'順排、往後數到下一個節')+'；三日折一歲'+(birthCtx.hour==null?'；未選時辰以中午估':'')+'）';
+  fillLiunian(); // 起運算好後刷新流年落運比對
+}
+
+// 依天干陰陽填地支選單（陽干配陽支、陰干配陰支；六十甲子只有同陰陽相配）
+function populateZhiOptions(sel,ganCh){
+  if(!sel)return;
+  var par=ganCh?(GAN.indexOf(ganCh)%2):null;
+  var cur=sel.value,html='<option value="">支</option>';
+  ZHI.forEach(function(z,i){if(par===null||i%2===par)html+='<option>'+z+'</option>';});
+  sel.innerHTML=html;
+  sel.value=(cur&&(par===null||ZHI.indexOf(cur)%2===par))?cur:'';
+}
+function ganChanged(p){
+  populateZhiOptions(document.getElementById(p+'Z'),(document.getElementById(p+'G').value||'').trim());
+  updateWuxingMarks();
+}
+function fillPillar(pre,g,z){
+  var G=document.getElementById(pre+'G'),Z=document.getElementById(pre+'Z');
+  if(G)G.value=g;
+  populateZhiOptions(Z,g); if(Z)Z.value=z;
+  document.getElementById(pre+'H').value=HIDDEN[z]||"";
+}
+
+// 年制切換：民國 ⇄ 西元
+var yearMode='minguo';
+function toggleEra(){
+  yearMode=(yearMode==='minguo')?'ce':'minguo';
+  var slot=document.getElementById('yearSlot'),btn=document.getElementById('eraToggle');
+  if(yearMode==='ce'){
+    btn.textContent='西元';
+    slot.innerHTML='<input class="yin" id="gYearCE" type="number" placeholder="西元年（可負，古代）" oninput="paiPan()" style="width:130px;">';
+  }else{
+    btn.textContent='民國';
+    slot.innerHTML='<select class="sel" id="gYear" onchange="paiPan()"></select>';
+    var yr=document.getElementById('gYear');
+    var sy='<option value="">年</option>';for(var g=1;g<=188;g++)sy+='<option value="'+g+'">'+g+'</option>';
+    yr.innerHTML=sy;yr.value='60';
+  }
+  paiPan();
+}
+function readYear(){
+  if(yearMode==='ce'){var e=document.getElementById('gYearCE');var v=e?parseInt(e.value,10):NaN;return isNaN(v)?null:v;}
+  var m=parseInt(document.getElementById('gYear').value,10);return isNaN(m)?null:m+1911;
+}
+
+function paiPan(){
+  var note=document.getElementById('calcNote');
+  var nong=document.getElementById('nongOut');
+  var mm=parseInt(document.getElementById('gMonth').value,10);
+  var dd=parseInt(document.getElementById('gDay').value,10);
+  var sc=document.getElementById('shichen').value;
+  var yy=readYear();
+  if(!yy||!mm||!dd){nong.innerHTML='（自動計算）';note.innerHTML='';return;}
+  // 有效日期檢查（UTC 避免時區問題）
+  var chk=new Date(Date.UTC(yy,mm-1,dd));
+  if(chk.getUTCMonth()!=mm-1){nong.textContent='※ 日期不存在';note.innerHTML='';return;}
+
+  // 國 → 農（含閏月）；農曆表僅 1900〜2100
+  if(yy>=1900&&yy<=2100){
+    var lo=solar2lunar(yy,mm,dd);
+    nong.innerHTML=lunarStr(lo)+(lo.isLeap?'　<span class="leap">（閏月）</span>':'');
+  }else{
+    nong.innerHTML='※ 農曆換算僅支援西元 1900〜2100';
+  }
+
+  // 時辰 → 時支 + 出生時鐘點（供交節比對）
+  var hourBranch=0,isLate=false,scName='（未選時辰）',hourClock=null;
+  if(sc==='z0'){hourBranch=0;isLate=false;scName='早子時';hourClock=0.5;}
+  else if(sc==='z1'){hourBranch=0;isLate=true;scName='晚子時';hourClock=23.5;}
+  else if(sc!==''){hourBranch=parseInt(sc,10);scName=ZHI[hourBranch]+'時';hourClock=hourBranch*2;}
+
+  // 四柱（以出生時辰比對節氣換月／立春換年）
+  var fp=fourPillars(yy,mm,dd,hourBranch,isLate,hourClock);
+  fillPillar('y',fp.year[0],fp.year[1]);
+  fillPillar('m',fp.month[0],fp.month[1]);
+  fillPillar('d',fp.day[0],fp.day[1]);
+  if(sc!==''){fillPillar('h',fp.hour[0],fp.hour[1]);}
+  else{fillPillar('h','',''); } // 未選時辰：清空時柱，避免殘留上次／案例的舊值
+
+  // 大運：預設永遠順排；若該盤需逆排（陽年女／陰年男）才顯示「逆排」鍵
+  dayunMonthGZ=fp.month;
+  var yangYear=['甲','丙','戊','庚','壬'].indexOf(fp.year[0])>=0;
+  var gender=getGender();
+  dayunNeedReverse=(yangYear&&gender==='女')||(!yangYear&&gender==='男');
+  dayunDir='forward';
+  var db=document.getElementById('dayunDirBtn');
+  if(db){db.style.display=dayunNeedReverse?'inline-block':'none';db.textContent='逆排';}
+  fillDayun(fp.month,false);
+  birthCtx={y:yy,m:mm,d:dd,hour:hourClock};
+  computeQiyun();
+
+  // 備註（含實際交節時刻，供核對）
+  var msg='西元 '+yy+' 年 '+mm+' 月 '+dd+' 日；年柱以立春換年（'+fp.gz+'年）。<br>';
+  msg+='本月起於「'+fp.jieName+'」交節：<b>'+jdToStr(fp.jieJD)+'</b>；當年立春：'+jdToStr(fp.lichunJD)+'。<br>';
+  msg+='時辰：'+scName+(sc!==''?('　時支「'+ZHI[hourBranch]+'」，五鼠遁得「'+fp.hour+'」時'):'')+'。<br>';
+  msg+='※ 換年、換月皆以「出生時辰」對照上列交節時刻（每個節氣時間各異，非固定值）。<br>';
+  msg+='※ 晚子時採「夜子時」法：日柱仍記當日，時干以次日日干起子時。';
+  if(yy<1900||yy>2100)msg+='<br>※ 超出 1900〜2100：農曆不支援；日柱以連續干支計，年／月柱以節氣近似（古代 ΔT 誤差大、精度下降），僅供參考。';
+  note.innerHTML=msg;
+
+  updateWuxingMarks();
+}
+
+// 五行標記：日主同五行(比劫)或生日主(印) → 上方深綠勾勾；日主本身不打
+// 月令生扶權重（五行旺弱）：月支為生扶(✓)時計 2；惟「月令燥土(戌/未)＋日主金(庚/辛)」燥土脆金，不利於金 → 只計 1
+function monthGouWeight(){
+  var dgan=(document.getElementById('dG').value||'').trim();
+  var mz=(document.getElementById('mZ').value||'').trim();
+  if((dgan==='庚'||dgan==='辛')&&(mz==='戌'||mz==='未'))return 1; // 燥土脆金
+  return 2;
+}
+function toggleHint(id,btn){var e=document.getElementById(id);if(!e)return;var show=(e.style.display==='none');e.style.display=show?'':'none';if(btn)btn.textContent=btn.textContent.replace(/^[▸▾]/,show?'▾':'▸');}
+function updateWuxingMarks(){
+  var dgan=(document.getElementById('dG').value||'').trim();
+  var dayEl=GAN_EL[dgan], genEl=dayEl?GEN[dayEl]:null;
+  var dayYY=dayEl?yinYang(dayEl,dgan):'';
+  var duObj=duInfoAll();
+  ['y','m','d','h'].forEach(function(p){
+    ['G','Z'].forEach(function(pos){
+      var ch=(document.getElementById(p+pos).value||'').trim();
+      var el=(pos==='G')?GAN_EL[ch]:ZHI_EL[ch];
+      var elBox=document.getElementById(p+pos+'el');
+      if(elBox){
+        var lbl=el||'';
+        if(pos==='Z'&&el==='土'&&ZHI_TU[ch])lbl=ZHI_TU[ch]; // 地支土：溼/燥土-陰陽
+        elBox.textContent=lbl;elBox.className='wx-el'+(el?(' '+EL_CLASS[el]):'');
+      }
+      var mk=document.getElementById(p+pos+'mark');
+      if(!mk)return;
+      var s='';
+      // 五行生扶（同五行＝比劫、生日主＝印）：深綠勾勾（日主本身也打）；非生扶者標紅叉叉
+      if(el&&dayEl){
+        if(el===dayEl||el===genEl){
+          if(p==='m'&&pos==='Z'){var gw=monthGouWeight();s+=(gw===2)?'<span class="mk-check mk-cross-stack">✓<br>✓</span>':'<span class="mk-check" title="燥土脆金：月令生扶只計1">✓</span>';} // 月令生扶：計2(疊)；燥土脆金例外計1
+          else{s+='<span class="mk-check">✓</span>';}
+        }
+        else if(p==='m'&&pos==='Z'){s+='<span class="mk-cross mk-cross-stack">✗<br>✗</span>';} // 月令出現✗：標2個、垂直
+        else{s+='<span class="mk-cross">✗</span>';}
+      }
+      // 同陰陽：藍色圓圈（月令○亦疊兩個，佔兩份）
+      var cy=el?yinYang(el,ch):'';
+      if(cy&&dayYY&&cy===dayYY)s+=(p==='m'&&pos==='Z')?'<span class="mk-circle mk-cross-stack">○<br>○</span>':'<span class="mk-circle">○</span>';
+      // 盤上「獨」小圖示暫隱藏（獨資訊仍見於盤下摘要列與右欄速覽）
+      // if(duObj.set[p+pos])s+='<span class="mk-du" title="'+duObj.set[p+pos].join('、')+'">獨</span>';
+      mk.innerHTML=s;
+      // 十神（用神）：天干用本身、地支用本氣藏干；日主本身不標。陽刃地支於十神下方加橘字「陽刃」。
+      var shenBox=document.getElementById(p+pos+'s');
+      if(shenBox){
+        var shTxt='';
+        if(p==='d'&&pos==='G'){shTxt='日主';} // 日主放在六神同位置
+        else{var tgt=(pos==='G')?ch:((HIDDEN[ch]||'').charAt(0));shTxt=(dgan&&tgt)?tenGod(dgan,tgt):'';}
+        var renZmk=({"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"})[dgan];
+        var isRen=(pos==='Z'&&ch&&ch===renZmk); // 日主陽刃支
+        shenBox.innerHTML=shTxt+(isRen?'<br><span style="color:#e67e00;font-weight:bold">陽刃</span>':'');
+      }
+    });
+  });
+  var db=document.getElementById('duBar');
+  if(db){function seg(arr){return arr.length?arr.map(function(e){return e.lbl+e.ch+'（'+e.r.join('、')+'）';}).join('　'):'無';}
+    db.innerHTML='<b style="color:#6b3fa0">獨</b>　天干：'+seg(duObj.G)+'　｜　地支：'+seg(duObj.Z);}
+  // 合／戰／破 說明列
+  var rb=document.getElementById('relBar');
+  if(rb&&dayEl!==undefined){
+    var rkR=resolveKe(),kd=rkR.killed;
+    function vv(id){return (document.getElementById(id).value||'').trim();}
+    var LBL={y:'年',m:'月',d:'日',h:'時'};
+    var heL=[],zhanL=[],poL=[];
+    // 天干五合（相鄰）
+    [['y','m'],['m','d'],['d','h']].forEach(function(pr){var i0=pr[0]+'G',i1=pr[1]+'G',a=vv(i0),b=vv(i1);if(!a||!b||HEHUA[a]!==b)return;
+      var el=HEHUA_EL[a+b]||HEHUA_EL[b+a]||'',xing=HEHUA_XING[a+b]||HEHUA_XING[b+a]||'';
+      var dead=(kd[i0]||kd[i1]),hc=(!dead&&huaCheng(el));
+      var tail=dead?'<span style="color:#d21e1e">一方被剋，不算合</span>':('→ '+(hc?'<span style="color:#0d7a86">化'+el+'</span>':'絆（綁住不化）'));
+      heL.push('天干 '+LBL[pr[0]]+a+'＋'+LBL[pr[1]]+b+'（'+xing+'·主剋合）'+tail);});
+    // 地支六合（相鄰，詳細）
+    [['y','m'],['m','d'],['d','h']].forEach(function(pr){var i0=pr[0]+'Z',i1=pr[1]+'Z',a=vv(i0),b=vv(i1);if(!a||!b||LIUHE[a]!==b)return;
+      var el=LIUHE_EL[a+b]||LIUHE_EL[b+a]||'',dead=(kd[i0]||kd[i1]),hc=(!dead&&huaCheng(el));
+      var tail2=dead?'<span style="color:#d21e1e">一方被剋</span>':('→ '+(hc?'<span style="color:#0d7a86">化'+el+'</span>':'會合加強（未化）'));
+      heL.push('地支 '+LBL[pr[0]]+a+'＋'+LBL[pr[1]]+b+' 六合'+(el?'（'+a+b+'合'+el+'）':'')+tail2);});
+    // 天干戰（相鄰，同性相剋）
+    [['y','m'],['m','d'],['d','h']].forEach(function(pr){var i0=pr[0]+'G',i1=pr[1]+'G',a=vv(i0),b=vv(i1);if(!a||!b)return;var ea=GAN_EL[a],eb=GAN_EL[b];if(!ea||!eb)return;
+      if((!!GAN_YANG[a])!==(!!GAN_YANG[b]))return;var aKe=(KE[ea]===eb),bKe=(KE[eb]===ea);if(!aKe&&!bKe)return;
+      var atkId=aKe?i0:i1,atk=aKe?a:b,vic=aKe?b:a,cheng=!kd[atkId];
+      zhanL.push('天干 '+LBL[pr[0]]+a+'↔'+LBL[pr[1]]+b+'（同'+(GAN_YANG[a]?'陽':'陰')+'）'+atk+'剋'+vic+'，'+(cheng?'戰成立':'<span style="color:#9a9a9a">戰不成立（剋者被剋制）</span>'));});
+    // 地支六破＋午破酉（任意位置）
+    var zz=['y','m','d','h'].map(function(p){return vv(p+'Z');});
+    for(var x=0;x<4;x++)for(var y2=x+1;y2<4;y2++){var za=zz[x],zb=zz[y2];if(!za||!zb)continue;
+      if((za==='午'&&zb==='酉')||(za==='酉'&&zb==='午'))poL.push('地支 '+LBL[['y','m','d','h'][x]]+za+' ╳ '+LBL[['y','m','d','h'][y2]]+zb+' <span style="color:#9a3f6b">午破酉（火剋金·官刃破格）</span>');}
+    // 陽刃（羊刃）：日主陽干＋地支對到→發動（原形、質量皆×2）
+    var RZr={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"},rzr=RZr[dgan],renL=[];
+    if(rzr)['y','m','d','h'].forEach(function(p){if(vv(p+'Z')===rzr)renL.push(LBL[p]+'支'+rzr);});
+    rb.innerHTML='<b style="color:#b00020">陽刃</b>：'+(renL.length?('日主 '+dgan+' 羊刃在「'+rzr+'」，見於 '+renL.join('、')+'（原形·質量皆×2）'):'無')
+      +'<br><b style="color:#8a6d3b">合</b>：'+(heL.length?heL.join('；'):'無')
+      +'<br><b style="color:#b00020">戰</b>：'+(zhanL.length?zhanL.join('；'):'無')
+      +'<br><b style="color:#9a3f6b">破</b>：'+(poL.length?poL.join('；'):'無');
+  }
+  tallyWuxing();
+  computeChange();
+  drawKeArrows();
+  computeYinYang();
+  computeWuxingStrength();
+  computeRelations();
+  computeYongShen();
+  fillLiunian();
+}
+// 六親類化：各五行對日主的關係（我生/我剋/剋我/生我/同類）
+var SHENG={"木":"火","火":"土","土":"金","金":"水","水":"木"}; // D 生 SHENG[D]
+var RELTXT={
+  '我生':'<b>我生者（食傷）</b><br>①頭腦<br>②子女、晚輩',
+  '我剋':'<b>我剋者（財）</b><br>①財',
+  '剋我':'<b>剋我者（官殺）</b><br>①官權、學業、事業',
+  '生我':'<b>生我者（印）</b><br>①印：父母、長輩、上司、師長、貴人<br>②享福、福氣',
+  '同類':'<b>同類者（比劫）</b><br>①同輩、朋友、兄弟、姐妹'
+};
+function getGender(){
+  var btns=document.querySelectorAll('.gender button');
+  for(var i=0;i<btns.length;i++){if(btns[i].classList.contains('on'))return btns[i].textContent.trim();}
+  return '男';
+}
+function computeRelations(){
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  var gender=getGender();
+  var map={"木":"rel-mu","火":"rel-huo","土":"rel-tu","金":"rel-jin","水":"rel-shui"};
+  for(var el in map){
+    var box=document.getElementById(map[el]);if(!box)continue;
+    if(!dayEl){box.innerHTML='';continue;}
+    var rel;
+    if(el===dayEl)rel='同類';
+    else if(SHENG[dayEl]===el)rel='我生';
+    else if(KE[dayEl]===el)rel='我剋';
+    else if(KE[el]===dayEl)rel='剋我';
+    else if(GEN[dayEl]===el)rel='生我';
+    var txt=RELTXT[rel]||'';
+    if(rel==='我剋'&&gender==='男')txt+='<br>②妻・桃花'; // 男命才有妻
+    if(rel==='剋我'&&gender==='女')txt+='<br>②夫・桃花'; // 女命才有夫
+    box.innerHTML=txt;
+  }
+}
+
+// ===== 用神系統（自動推算）=====
+var GANXING={"甲":["庚"],"乙":["癸","丙","己"],"丙":["壬"],"丁":["甲"],"戊":["甲"],"己":["丙","癸","乙"],"庚":["丁"],"辛":["壬"],"壬":["戊"],"癸":["辛"]}; // 干性表（好神，只看日元）
+var KILLER={"木":"金","火":"水","土":"木","金":"火","水":"土"}; // KILLER[e]＝剋 e 的五行（對日主＝官殺）
+var GAN_YANG={"甲":1,"丙":1,"戊":1,"庚":1,"壬":1}; // 天干陽（其餘乙丁己辛癸為陰）
+var ZHI_YANG={"子":1,"寅":1,"辰":1,"午":1,"申":1,"戌":1}; // 地支陽（其餘丑卯巳未酉亥為陰）
+function charPolarity(ch){ // 字本身的干支陰陽：壬＝陽水、癸＝陰水（與五行陰陽不同）
+  if(GAN_EL[ch])return GAN_YANG[ch]?'陽':'陰';
+  if(ZHI_EL[ch])return ZHI_YANG[ch]?'陽':'陰';
+  return '';
+}
+var EL_ID2={"木":"mu","火":"huo","土":"tu","金":"jin","水":"shui"};
+var EL_LIST=["木","火","土","金","水"];
+function elYYel(e){ if(e==='木'||e==='火')return '陽'; if(e==='金'||e==='水')return '陰'; return ''; } // 元素層陰陽（土中性）
+function relOfDay(dayEl,e){
+  if(e===dayEl)return '比劫';
+  if(GEN[dayEl]===e)return '印';
+  if(SHENG[dayEl]===e)return '食傷';
+  if(KE[dayEl]===e)return '財';
+  if(KILLER[dayEl]===e)return '官殺';
+  return '';
+}
+function wangOfCamp(mode){ // 'wx' 五行(✓生扶)；'yy' 陰陽(○同氣)
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl)return null;
+  var genEl=GEN[dayEl],dayYY=yinYang(dayEl,dgan),ked=getKedSet(),heB=heBoundSet(),T=0,K=0;
+  ['y','m','d','h'].forEach(function(p){['G','Z'].forEach(function(pos){
+    var ch=(document.getElementById(p+pos).value||'').trim();if(!ch)return;
+    var el=elOf(p+pos,ch);if(!el)return;
+    if(mode==='wx'&&heB[p+pos]&&!(p==='d'&&pos==='G'))return; // 合住者不算生扶（日主本身仍算）
+    var hit=(mode==='wx')?(el===dayEl||el===genEl):(yinYang(el,ch)===dayYY);
+    if(hit){var w=1;if(p==='m'&&pos==='Z')w=(mode==='wx')?monthGouWeight():2;T+=w;if(ked[p+pos])K+=w;} // 月令：五行旺弱生扶計2(燥土脆金例外1)；陰陽旺弱○計2
+  });});
+  return wangReport(T,K,mode==='yy').wang;
+}
+// ===== 書55頁 旺弱比分（✓：✗）：原形 → 變化（每邊最多扣2）→ 地支（會合 +1）=====
+//   原形：八字各1（日主亦✓）；地支本氣，惟辰戌丑未看燥濕；月支×2（雜氣月 ✓ 多算1：金日逢辰丑、土日逢未戌算2）；羊刃支 +1
+//   以書 148 例反推：原形 148/148、變化 107/136、地支+1 方向約 62/69 吻合
+var WANG_SRC='book'; // 'book'＝書55頁比分；'sys'＝原本✓剩餘法
+function toggleWangSrc(){WANG_SRC=(WANG_SRC==='book')?'sys':'book';var b=document.getElementById('wangSrcBtn');if(b)b.textContent=(WANG_SRC==='book')?'旺弱算法：書比分（點切舊法）':'旺弱算法：舊法（點切書比分）';if(typeof updateWuxingMarks==='function')updateWuxingMarks();}
+function bookScore(){
+  function cv(id){var e=document.getElementById(id);return e?(e.value||'').trim():'';}
+  var GENX={"木":"水","火":"木","土":"火","金":"土","水":"金"};
+  var dg=cv('dG'),day=GAN_EL[dg];if(!day)return null;
+  function good(e){return e===day||e===GENX[day];}
+  var WET={辰:1,丑:1},KUZ={辰:1,戌:1,丑:1,未:1};
+  function kuGood(x){if(day==='土'||day==='金')return true;if(day==='火')return !WET[x];return !!WET[x];} // 木水：濕✓燥✗；火：燥✓濕✗
+  var REN={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"};
+  var mk={},a=0,b=0,detail=[];
+  ['y','m','d','h'].forEach(function(p){
+    var g=cv(p+'G');if(GAN_EL[g]){var gg=good(GAN_EL[g]);mk[p+'G']={ok:gg,w:1};}
+    var z=cv(p+'Z');if(ZHI_EL[z]){var zg=KUZ[z]?kuGood(z):good(ZHI_EL[z]),w=1;
+      if(p==='m'){w=2;if(KUZ[z]&&zg)w=((day==='金'&&WET[z])||(day==='土'&&!WET[z]))?2:1;}
+      if(REN[dg]===z)w+=1;mk[p+'Z']={ok:zg,w:w};}
+  });
+  Object.keys(mk).forEach(function(k){if(mk[k].ok)a+=mk[k].w;else b+=mk[k].w;});
+  var yuan=[a,b];
+  // 變化：被剋者扣1（✓剋✓不扣），每邊最多扣2
+  var rk=resolveKe(),src={};rk.edges.forEach(function(e){src[e.tgt]=e.src;});
+  var da=0,db=0;Object.keys(rk.killed).forEach(function(t){if(!mk[t])return;var s=src[t];
+    if(mk[t].ok){if(s&&mk[s]&&mk[s].ok)return;da++;}else db++;});
+  var bian=[a-Math.min(2,da),b-Math.min(2,db)];
+  // 地支：會合 +1（三方＞三合＝一方＝庫群＞半會＞同支＞六合＞遠會；同級有利日主者優先）
+  var z=['y','m','d','h'].map(function(p){return cv(p+'Z');});
+  var C=[];
+  function elOk(el){if(el==='濕土')return kuGood('辰');if(el==='燥土')return kuGood('未');return good(el);}
+  [['申子辰','水','子'],['亥卯未','木','卯'],['寅午戌','火','午'],['巳酉丑','金','酉']].forEach(function(t){var s={};z.forEach(function(x){if(x&&t[0].indexOf(x)>=0)s[x]=1;});var n=Object.keys(s).length;
+    if(n===3)C.push(['三合',t[1],5]);else if(n===2)C.push([s[t[2]]?'半會':'遠會',t[1],s[t[2]]?4:1]);});
+  [['寅卯辰','木'],['巳午未','火'],['申酉戌','金'],['亥子丑','水']].forEach(function(t){var s={};z.forEach(function(x){if(x&&t[0].indexOf(x)>=0)s[x]=1;});var n=Object.keys(s).length;
+    if(n===3)C.push(['三方',t[1],6]);else if(n===2)C.push(['一方',t[1],5]);});
+  var kuN=z.filter(function(x){return KUZ[x];});if(kuN.length>=2)C.push(['庫群',(day==='土'||day==='金')?'土':(kuN.filter(function(x){return WET[x];}).length*2>=kuN.length?'濕土':'燥土'),5]);
+  var cnt={};z.forEach(function(x){if(x)cnt[x]=(cnt[x]||0)+1;});Object.keys(cnt).forEach(function(x){if(cnt[x]>=2)C.push(['同支'+x,KUZ[x]?(WET[x]?'濕土':'燥土'):ZHI_EL[x],3]);});
+  var LH={子丑:'濕土',寅亥:'木',卯戌:'火',辰酉:'金',巳申:'水',午未:'燥土'};
+  for(var i=0;i<3;i++){var k1=z[i]+z[i+1],k2=z[i+1]+z[i];var el=LH[k1]||LH[k2];if(el)C.push(['六合',el,2]);}
+  var di=bian.slice(),hui=null;
+  if(C.length){var mx=Math.max.apply(null,C.map(function(c){return c[2];}));var top=C.filter(function(c){return c[2]===mx;});
+    hui=top.filter(function(c){return elOk(c[1]);})[0]||top[0];if(elOk(hui[1]))di[0]++;else di[1]++;}
+  return {yuan:yuan,bian:bian,zhi:di,d:di[0]-di[1],hui:hui,marks:mk,da:da,db:db};
+}
+function wangOfCampDetail(mode){ // 同 wangOfCamp，但回傳完整 report（含 rawWang，供中和殘留傾向）
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl)return null;
+  var genEl=GEN[dayEl],dayYY=yinYang(dayEl,dgan),ked=getKedSet(),heB=heBoundSet(),T=0,K=0;
+  ['y','m','d','h'].forEach(function(p){['G','Z'].forEach(function(pos){
+    var ch=(document.getElementById(p+pos).value||'').trim();if(!ch)return;
+    var el=elOf(p+pos,ch);if(!el)return;
+    if(mode==='wx'&&heB[p+pos]&&!(p==='d'&&pos==='G'))return;
+    var hit=(mode==='wx')?(el===dayEl||el===genEl):(yinYang(el,ch)===dayYY);
+    if(hit){var w=1;if(p==='m'&&pos==='Z')w=(mode==='wx')?monthGouWeight():2;T+=w;if(ked[p+pos])K+=w;}
+  });});
+  return wangReport(T,K,mode==='yy');
+}
+function duPositions(){ // 原則五：天干／地支各取 3:1 之獨一（陰陽 或 勾/沒勾）→ 回傳獨一「字位」集合
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan],out={};
+  if(!dayEl)return out;
+  var genEl=GEN[dayEl];
+  ['G','Z'].forEach(function(pos){
+    var items=[];
+    ['y','m','d','h'].forEach(function(p){
+      var ch=(document.getElementById(p+pos).value||'').trim();if(!ch)return;
+      var el=elOf(p+pos,ch);if(!el)return;
+      items.push({id:p+pos,el:el,yy:yinYang(el,ch),gou:(el===dayEl||el===genEl)});
+    });
+    if(items.length!==4)return;
+    var yang=items.filter(function(i){return i.yy==='陽';}),yin=items.filter(function(i){return i.yy==='陰';});
+    if(yang.length===3&&yin.length===1)out[yin[0].id]=1;
+    if(yin.length===3&&yang.length===1)out[yang[0].id]=1;
+    var g=items.filter(function(i){return i.gou;}),ng=items.filter(function(i){return !i.gou;});
+    if(g.length===3&&ng.length===1)out[ng[0].id]=1;
+    if(ng.length===3&&g.length===1)out[g[0].id]=1;
+  });
+  return out;
+}
+// 獨一字（含性質）：天干／地支各自 3:1 之孤字。圈＝與日主同陰陽○、勾＝生扶✓。回傳 {G:[{id,ch,lbl,r:[理由]}],Z:[...],set:{id:[理由]}}
+function duInfoAll(){
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl)return {G:[],Z:[],set:{}};
+  var dayYY=yinYang(dayEl,dgan),genEl=GEN[dayEl];
+  function v(id){return (document.getElementById(id).value||'').trim();}
+  function one(posType){
+    var items=['y','m','d','h'].map(function(p){var id=p+posType,ch=v(id);if(!ch)return null;var el=elOf(id,ch);if(!el)return null;
+      return {id:id,ch:ch,lbl:POS_LBL[id],circle:(yinYang(el,ch)===dayYY),gou:(el===dayEl||el===genEl)};}).filter(Boolean);
+    if(items.length!==4)return [];
+    var res={};function add(x,r){(res[x.id]=res[x.id]||{id:x.id,ch:x.ch,lbl:x.lbl,r:[]}).r.push(r);}
+    var nc=items.filter(function(x){return x.circle;}).length;
+    if(nc===1)items.forEach(function(x){if(x.circle)add(x,'單獨的圈');});
+    if(nc===3)items.forEach(function(x){if(!x.circle)add(x,'單獨的沒圈');});
+    var ng=items.filter(function(x){return x.gou;}).length;
+    if(ng===1)items.forEach(function(x){if(x.gou)add(x,'單獨的勾');});
+    if(ng===3)items.forEach(function(x){if(!x.gou)add(x,'單獨的沒勾');});
+    return Object.keys(res).map(function(k){return res[k];});
+  }
+  var G=one('G'),Z=one('Z'),set={};G.concat(Z).forEach(function(e){set[e.id]=e.r;});
+  return {G:G,Z:Z,set:set};
+}
+function tuType(ch){ if(ch==='戊'||ch==='未'||ch==='戌')return '燥'; if(ch==='己'||ch==='辰'||ch==='丑')return '濕'; return ''; } // 燥土／濕土
+// 用神用：把土拆成燥土／濕土分別計算原形、變化後、質量（複製 tally／change 的土部分，依字歸類）
+function splitTu(){ // 燥土（未戌）／濕土（辰丑）＝地支系列：只算地支本氣（月令×2），天干戊己、藏干戊己一律只算「土」大類
+  function cv(id){return (document.getElementById(id).value||'').trim();}
+  var res=resolveKe(),killed=res.killed,inCount={};
+  res.edges.forEach(function(e){inCount[e.tgt]=(inCount[e.tgt]||0)+1;});
+  var yuan={燥:0,濕:0},ded={燥:0,濕:0},mass={燥:0,濕:0};
+  ['y','m','d','h'].forEach(function(p){
+    var z=cv(p+'Z'),zt=tuType(z);if(ZHI_EL[z]!=='土'||!zt)return;
+    var u0=(p==='m'?2:1);yuan[zt]+=u0;
+    var dd=(p==='m')?Math.min(inCount['mZ']||0,2):(killed[p+'Z']?1:0);ded[zt]+=dd;
+    mass[zt]+=(u0-dd)*0.7;
+  });
+  function mk(b){return {yuan:Math.round(yuan[b]*10)/10,ch:Math.max(0,Math.round((yuan[b]-ded[b])*10)/10),ma:Math.round(mass[b]*10)/10};}
+  return {燥:mk('燥'),濕:mk('濕')};
+}
+function splitYinYangTu(noGan){ // 陰土（己辰丑）／陽土（戊未戌）：含天干、地支本氣、藏干——供調候暫代（講義：無水陰土暫代、無火陽土暫代）
+  function cv(id){return (document.getElementById(id).value||'').trim();}
+  var res=resolveKe(),killed=res.killed,byYue={},inCount={},chongCang=chongCangSet();
+  res.edges.forEach(function(e){if(e.src==='mZ')byYue[e.tgt]=true;inCount[e.tgt]=(inCount[e.tgt]||0)+1;});
+  var yuan={燥:0,濕:0},ded={燥:0,濕:0},mass={燥:0,濕:0};
+  ['y','m','d','h'].forEach(function(p){
+    var g=cv(p+'G'),gt=tuType(g);if(!noGan&&GAN_EL[g]==='土'&&gt)yuan[gt]+=1;
+    var z=cv(p+'Z'),zt=tuType(z);if(ZHI_EL[z]==='土'&&zt)yuan[zt]+=(p==='m'?2:1);
+    var h=cv(p+'H');for(var i=1;i<h.length;i++){var hc=h.charAt(i),ht=tuType(hc);if(GAN_EL[hc]==='土'&&ht)yuan[ht]+=1;}
+  });
+  Object.keys(killed).forEach(function(id){
+    var ch=cv(id),t=tuType(ch);
+    if(id.charAt(1)==='G'){if(!noGan&&GAN_EL[ch]==='土'&&t)ded[t]+=1;}
+    else{ if(ZHI_EL[ch]==='土'&&t)ded[t]+=(id==='mZ'?Math.min(inCount['mZ']||0,2):1);
+      if(byYue[id]){var h=cv(id.charAt(0)+'H');for(var i=1;i<h.length;i++){var hc=h.charAt(i),ht=tuType(hc);if(GAN_EL[hc]==='土'&&ht)ded[ht]+=1;}}
+    }
+  });
+  // 相剋之沖：被剋方藏干(土)全消（未由月令剋扣過者）
+  Object.keys(chongCang).forEach(function(id){ if(byYue[id])return;
+    var h=cv(id.charAt(0)+'H');for(var i=1;i<h.length;i++){var hc=h.charAt(i),ht=tuType(hc);if(GAN_EL[hc]==='土'&&ht)ded[ht]+=1;}
+  });
+  ['y','m','d','h'].forEach(function(p){
+    var g=cv(p+'G'),gt=tuType(g);if(!noGan&&!killed[p+'G']&&GAN_EL[g]==='土'&&gt)mass[gt]+=0.3;
+    var z=cv(p+'Z'),zt=tuType(z);if(ZHI_EL[z]==='土'&&zt){var u=(p==='m')?(2-Math.min(inCount['mZ']||0,2)):(killed[p+'Z']?0:1);mass[zt]+=u*0.7;}
+    var rm=(killed[p+'Z']&&byYue[p+'Z'])||chongCang[p+'Z'],h=cv(p+'H');for(var i=1;i<h.length;i++){var hc=h.charAt(i),ht=tuType(hc);if(GAN_EL[hc]==='土'&&ht&&!rm)mass[ht]+=0.3;}
+  });
+  function mk(b){return {yuan:Math.round(yuan[b]*10)/10,ch:Math.max(0,Math.round((yuan[b]-ded[b])*10)/10),ma:Math.round(mass[b]*10)/10};}
+  return {燥:mk('燥'),濕:mk('濕')};
+}
+var POS_ORDER=['yG','mG','dG','hG','yZ','mZ','dZ','hZ'];
+var POS_LBL={yG:'年干',yZ:'年支',mG:'月干',mZ:'月支',dG:'日干',dZ:'日支',hG:'時干',hZ:'時支'};
+var manualYong=null; // 手動指定用神＝字位 id（如 'hG'）；null＝自動推算
+function setYong(p){manualYong=p||null;computeYongShen();}
+function computeYongShen(){
+  var box=document.getElementById('yongShenOut');if(!box)return;
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl){box.innerHTML='<span style="color:var(--gold)">請先填入日主（日干），即可自動推算用神。</span>';return;}
+  function cv(id){return (document.getElementById(id).value||'').trim();}
+  // 五行層資料（原形／變化後／質量／十神）
+  var data={};
+  EL_LIST.forEach(function(e){var id=EL_ID2[e];data[e]={
+    yuan:Math.round((TALLY[e]||0)*10)/10,
+    ch:parseFloat((document.getElementById('ch-'+id)||{}).value)||0,
+    ma:parseFloat((document.getElementById('ma-'+id)||{}).textContent)||0,
+    rel:relOfDay(dayEl,e)
+  };});
+  // ★ 質量≥2.3 之元素（使用者定）：不可再讓它增長（不取生它、助它者），宜強化剋它、洩它者
+  var heavyEls=EL_LIST.filter(function(e){return data[e].ma>=2.3;});
+  function feedsHeavy(t){var b=elBase(t);return heavyEls.some(function(h){return b===h||shengs(t,h);});}
+  function cutsHeavy(t){var b=elBase(t),n=0;heavyEls.forEach(function(h){if((KILLER[h]===b&&!(h==='水'&&noKeShui(t)))||SHENG[h]===b)n++;});return n;}
+  var tuSplit=splitTu(); // 燥土／濕土細部數據（只在細部情況才用：濕土不剋水、燥土脆金、調候暫代、交戰看「不要的」）
+  // ★ 土先算成一整格（2026-11-29 使用者定）：數字門檻、交戰判定一律用「土」合計；燥／濕只決定細部性質
+  function tuN(sub){return tuSplit[sub];}
+  var tuYY=splitYinYangTu(); // 陰土／陽土（細部：調候暫代）
+  function posNum(pi){ if(pi.el==='土'&&pi.isZ){var t=tuType(pi.ch);if(t)return tuN(t);} return data[pi.el]; } // 土字取其燥/濕子類數據
+  var wxD=wangOfCampDetail('wx'),yyD=wangOfCampDetail('yy');
+  var wxWang=wxD?wxD.wang:wangOfCamp('wx'),yyWang=yyD?yyD.wang:wangOfCamp('yy');
+  var dayYYel=elYYel(dayEl);
+  function oppYY(e){return e==='陽'?'陰':(e==='陰'?'陽':'');}
+  // ★中和(值4)之殘留傾向：看「調整前(T−K) rawWang」在4的哪一邊——被調整拉回4者，仍帶原本略向，用神依此方向思考。
+  var wxMidLean=(wxWang===4&&wxD)?(wxD.rawWang<4?'旺':(wxD.rawWang>4?'弱':'')):''; // 旺=正常略旺(作偏強/抑)、弱=正常略弱(作偏弱/扶)
+  var yyMidLeanEl=(yyWang===4&&yyD)?(yyD.rawWang<4?dayYYel:(yyD.rawWang>4?oppYY(dayYYel):'')):''; // 命局殘留偏向之陰陽
+  // ★ 旺弱來源：書55頁比分（✓：✗，原形→變化→地支）。差 d：0＝不旺不弱、±1＝稍、±2、±3＝很、±4＝非常、±5↑＝順勢
+  var bsc=(typeof bookScore==='function')?bookScore():null,wxSrcBook=!!(bsc&&WANG_SRC==='book');
+  if(wxSrcBook){var dd=bsc.d;wxWang=(dd===0)?4:Math.max(0,Math.min(8,4-(dd>0?1:-1)*(Math.abs(dd)-1)));wxMidLean=(dd===1)?'旺':(dd===-1?'弱':'');}
+  var strongByMid=(wxMidLean==='旺'),weakByMid=(wxMidLean==='弱');
+  var isStrong=(wxWang<=3)||strongByMid;               // 略旺之中和 → 當偏強(剋/洩)
+  var isMid=(wxWang===4&&!wxMidLean);                  // 純中和(調整前也是4、無略向) → 暫以弱論
+  var targetRel=isStrong?['官殺','食傷']:['印','食傷']; // 強→剋/洩；弱或中和→生/護
+  // 陰陽：4 帶殘留略向時亦給方向(調和＝取其反)
+  var chartLean=(yyWang<=3)?dayYYel:((yyWang>=5)?oppYY(dayYYel):(yyMidLeanEl||''));
+  var needYY=chartLean?oppYY(chartLean):'';
+  var duPos=duPositions(),duEls={};Object.keys(duPos).forEach(function(p){var el=elOf(p,cv(p));if(el)duEls[el]=1;});
+  // 獨一字顯示：天干／地支各自 3:1 之孤字。圈＝與日主同陰陽(○)、勾＝生扶(✓)。
+  var dayYYd=yinYang(dayEl,dgan),genElD=GEN[dayEl];
+  function duDesc(posType){var ids=['y','m','d','h'].map(function(p){return p+posType;});
+    var items=ids.map(function(id){var ch=cv(id);if(!ch)return null;var el=elOf(id,ch);if(!el)return null;
+      return {id:id,ch:ch,lbl:POS_LBL[id],circle:(yinYang(el,ch)===dayYYd),gou:(el===dayEl||el===genElD)};}).filter(Boolean);
+    if(items.length!==4)return [];var res={};
+    function add(x,r){(res[x.id]=res[x.id]||{x:x,r:[]}).r.push(r);}
+    var nc=items.filter(function(x){return x.circle;}).length;
+    if(nc===1)items.forEach(function(x){if(x.circle)add(x,'單獨的圈');});
+    if(nc===3)items.forEach(function(x){if(!x.circle)add(x,'單獨的沒圈');});
+    var ng=items.filter(function(x){return x.gou;}).length;
+    if(ng===1)items.forEach(function(x){if(x.gou)add(x,'單獨的勾');});
+    if(ng===3)items.forEach(function(x){if(!x.gou)add(x,'單獨的沒勾');});
+    return Object.keys(res).map(function(k){return res[k];});}
+  function duLine(arr){return arr.length?arr.map(function(e){return '<b>'+e.x.lbl+e.x.ch+'</b>（'+e.r.join('、')+'）';}).join('　'):'無';}
+  function ganxingHit(e){var lst=GANXING[dgan]||[];return lst.some(function(g){return GAN_EL[g]===e;});}
+  // 用神＝八字其中一「字」（排除日主日干）：五行屬框選陣營且過原則四門檻
+  var posInfo={};
+  POS_ORDER.forEach(function(p){var ch=cv(p);if(!ch)return;var el=elOf(p,ch);if(!el)return;
+    posInfo[p]={ch:ch,el:el,rel:relOfDay(dayEl,el),isZ:(p.charAt(1)==='Z')};});
+  function isCandPos(p){var pi=posInfo[p];if(!pi||p==='dG')return false;var n=posNum(pi);
+    return targetRel.indexOf(pi.rel)>=0 && n.ch<=3 && n.ma<=1;}
+  var candPos=POS_ORDER.filter(isCandPos);
+  // 陰陽偏向強度：|陰陽旺弱值−4|　1偏、2很、3非常、4極致；很以上(≥2)時排除陰陽不利之字（干支陰陽，壬＝陽水）
+  var leanStrength=Math.abs((yyWang==null?4:yyWang)-4);
+  var extreme=(needYY&&leanStrength>=2);
+  var excludedByYY=0;
+  // ===== 用神：元素為主、字為輔（2026-10 改版）=====
+  // 元素層候選（土拆燥/濕，分列評估——使用者定「用神時土分燥濕」）
+  var CANDELS=['木','火','土','燥土','濕土','金','水']; // 土＝大類（天干戊己、藏干）；燥土／濕土＝地支未戌／辰丑
+  function elBase(e){return (e==='燥土'||e==='濕土'||e==='陰土'||e==='陽土')?'土':e;}
+  function elSub(e){return e==='燥土'?'燥':(e==='濕土'?'濕':(e==='陰土'?'陰':(e==='陽土'?'陽':'')));}
+  function elNum(e){return e==='燥土'?tuN('燥'):(e==='濕土'?tuN('濕'):(e==='陰土'?tuYY['濕']:(e==='陽土'?tuYY['燥']:data[e])));}
+  function elRelOf(e){return relOfDay(dayEl,elBase(e));}
+  // 代表字候選：天干／地支本氣＝「真實字」；藏干＝輔（hidden）。序：天干＞地支本氣＞藏干；同級取陰陽相符
+  function repsOf(e){var want=elBase(e),sub=elSub(e),reps=[];
+    var yySub=(sub==='陰')?'濕':(sub==='陽'?'燥':'');
+    POS_ORDER.forEach(function(p){if(p==='dG')return;var ch=cv(p);if(!ch)return;if(elOf(p,ch)!==want)return;if(yySub){if(tuType(ch)!==yySub)return;}else if(sub&&(p.charAt(1)!=='Z'||tuType(ch)!==sub))return;
+      reps.push({pos:p,gan:ch,tier:(p.charAt(1)==='G'?0:1),pol:charPolarity(ch),hidden:false});});
+    ['yZ','mZ','dZ','hZ'].forEach(function(p){var ch=cv(p);if(!ch)return;var h=HIDDEN[ch]||'';
+      for(var i=1;i<h.length;i++){var gg=h.charAt(i);if(GAN_EL[gg]!==want)continue;if(yySub){if(tuType(gg)!==yySub)continue;}else if(sub)continue;
+        reps.push({pos:p,gan:gg,tier:2+i,pol:charPolarity(gg),hidden:true});}});
+    reps.sort(function(a,b){if(a.tier-b.tier)return a.tier-b.tier;var pa=(needYY&&a.pol===needYY)?1:0,pb=(needYY&&b.pol===needYY)?1:0;return pb-pa;});
+    return reps;}
+  function hasRealChar(e){return repsOf(e).some(function(r){return !r.hidden;});} // 須有真實字(天干/地支本氣)，痕量藏干不夠格
+  function elHasPol(e,want){return repsOf(e).some(function(r){return r.pol===want;});}
+  // ===== 好神（含用神）資格排除（2026-10-24 以 66年盤校正）=====
+  var tuTotal=data['土'].yuan;                          // 土合計(燥+濕)原形
+  var guanEl=KILLER[dayEl];                             // 官殺＝剋日主者(辛金→火)
+  var guanStrong=(data[guanEl]&&data[guanEl].yuan>=4);  // 官殺旺(閒忌之神以上)＝障礙
+  var guanFeeder=guanStrong?GEN[guanEl]:null;           // 生旺官殺者(火障礙→木生火) → 排除好神
+  // 元素是否可當好神：排 原形0(本有今無/無中生有皆不列好神)、土合計≥3、生旺官殺者
+  function goodElig(e){var b=elBase(e);var n=elNum(e);
+    if(n.yuan===0)return false;                         // 原形0：幾乎不當用神，亦不入好神
+    if(data[b].yuan>=5)return false;                    // 原形≥5＝直接忌神：不入好神
+    if(b==='土'&&tuTotal>=4)return false;               // 土合計「3個以上」→解為超過3(≥4)不入好神（主盤土=3保留丑；66年土=4排除）〔待確認含3或超過3〕
+    if(guanFeeder&&b===guanFeeder)return false;         // 生旺官殺者(木生火)：不入好神
+    return true;}
+  // 第一層：選元素。屬框選陣營；須本有(原形>0)、非本有今無、有真實字、且過好神資格。
+  // 退路：身旺「剋(官殺)與洩(食傷)俱無」→ 放行耗(財)；身弱「生(印)與護(食傷)俱無」→ 放行助(比劫＝日主五行)。
+  function buildYongPool(opts){opts=opts||{};return CANDELS.filter(function(e){var r=elRelOf(e),isBi=(elBase(e)===dayEl);
+    var inTarget=targetRel.indexOf(r)>=0||(opts.cai&&isStrong&&r==='財')||(opts.bi&&!isStrong&&isBi);
+    if(!inTarget)return false;
+    if(!opts.bi&&isBi)return false;       // 一般情形：排比劫(日主)
+    if(!opts.cai&&r==='財')return false;  // 一般情形：財不列用神
+    var n=elNum(e);
+    if(n.yuan===0)return false;           // 原形0：幾乎不可能當用神
+    if(n.ch===0)return false;             // 本有今無(被剋成0)：排除
+    if(!hasRealChar(e))return false;      // 須有真實字(痕量藏干不夠格)
+    if(!goodElig(e))return false;         // 土≥3、生旺官殺者：不當用神
+    return true;
+  });}
+  var yongElPool=buildYongPool({});
+  var caiHaoFallback=false; // 身旺 剋洩俱無 → 取耗(財)
+  var biZhuFallback=false;  // 身弱 生護俱無 → 取助(比劫)
+  if(yongElPool.length===0){
+    if(isStrong){var caiPool=buildYongPool({cai:true});if(caiPool.length){yongElPool=caiPool;caiHaoFallback=true;}}
+    else{var biPool=buildYongPool({bi:true});if(biPool.length){yongElPool=biPool;biZhuFallback=true;}}
+  }
+  // 用神門檻(嚴):變化後 必須 <3、質量 必須 <1(即 變化後≥3 或 質量≥1 百分百不能用)；全不過則退取(用神須為日主所用)，標「門檻外·命局所需」。
+  function passTh(e){var n=elNum(e);return n.ch<3&&n.ma<1;}
+  var yongElPass=yongElPool.filter(passTh);
+  var yongElUse=yongElPass.length?yongElPass:yongElPool;
+  var yongThreshWaived=(yongElPass.length===0&&yongElPool.length>0);
+  // 忌神／交戰（移至擇用神之前，供「交集最多」評分；下方五、區顯示沿用同一組變數）
+  var direct=EL_LIST.filter(function(e){return data[e].yuan>=5;}).sort(function(a,b){return data[b].yuan-data[a].yuan;}); // 直接忌神：原形≥5
+  var shengFu={};EL_LIST.forEach(function(e){shengFu[e]=(e===dayEl||e===GEN[dayEl]);});
+  var indirectPair=[]; // 間接忌神＝同陣營兩旺(原形≥3)相加，取最大兩個
+  [true,false].forEach(function(camp){ if(indirectPair.length)return;
+    var grp=EL_LIST.filter(function(e){return shengFu[e]===camp&&data[e].yuan>=3;}).sort(function(a,b){return data[b].yuan-data[a].yuan;});
+    if(grp.length>=2)indirectPair=grp.slice(0,2);
+  });
+  // 交戰：雙方原形皆≥3且相剋；土拆燥/濕（濕土不剋水）。通關＝洩剋者生被剋者、制＝剋「剋者」
+  function elemYuan(e){return e==='燥土'?tuSplit['燥'].yuan:(e==='濕土'?tuSplit['濕'].yuan:data[e].yuan);}
+  var tuAllWet=(tuSplit['濕'].yuan>0&&tuSplit['濕'].yuan>=data['土'].yuan); // 土全是濕土（辰丑）→ 不剋水
+  var tuAllDry=(tuSplit['燥'].yuan>0&&tuSplit['燥'].yuan>=data['土'].yuan); // 土全是燥土（未戌）→ 脆金、不生金
+  function noKeShui(t){return t==='濕土'||(t==='土'&&tuAllWet);}
+  function cuiJinT(t){return t==='燥土'||(t==='土'&&tuAllDry);}
+  var kePairs=[['木','土'],['火','金'],['土','水'],['金','木'],['水','火']]; // [剋者,被剋]；土先算一整格
+  var zhanPairs=[];
+  kePairs.forEach(function(pr){var A=pr[0],B=pr[1],sa=elemYuan(A),sb=elemYuan(B);if(A==='土'&&B==='水'&&tuAllWet)return; // 細部：土全為濕土（辰丑）不剋水
+    if(sa>=3&&sb>=3){var baseA=(A==='燥土'||A==='濕土')?'土':A;
+      zhanPairs.push({els:(sa>=sb?[A,B]:[B,A]),aggr:A,victim:B,mx:Math.max(sa,sb),tong:SHENG[baseA],zhi:KILLER[baseA]});}
+  });
+  zhanPairs.sort(function(x,y){return y.mx-x.mx;});
+  var zhan=zhanPairs.length>0;
+  var zhiHasChou=POS_ORDER.some(function(p){return posInfo[p]&&posInfo[p].ch==='丑';});
+  // ★ 交集最多＝用神：於 直接忌神／間接忌神／交戰／陰陽／身弱身旺 五種狀況中，一字同時能解決最多者取為用神
+  function solveScore(e){var be=elBase(e),isWet=noKeShui(e),cats={};
+    if(targetRel.indexOf(elRelOf(e))>=0||(isStrong&&elRelOf(e)==='財')||(!isStrong&&elBase(e)===dayEl))cats['身']=1; // 身弱生護(助)／身旺剋洩(耗)
+    if(needYY&&elHasPol(e,needYY))cats['陰陽']=1;            // 陰陽：可解命局陰陽偏
+    zhanPairs.forEach(function(z){                          // 交戰：通關 或 制剋者
+      if(be===z.tong)cats['交戰']=1;
+      else if(be===z.zhi&&!(isWet&&z.aggr==='水'))cats['交戰']=1;
+    });
+    function solveJi(ji){ if(ji===be)return false;
+      if(SHENG[ji]===be)return true;                        // 洩：忌神生用神
+      if(KE[be]===ji&&!(isWet&&ji==='水'))return true;       // 剋：用神剋忌神（濕土不剋水）
+      if(isWet&&ji==='金'&&zhiHasChou)return true;           // 水庫：丑蓄水→水洩金（間接解金忌）
+      return false; }
+    if(direct.some(solveJi))cats['直忌']=1;                 // 直接忌神
+    if(indirectPair.some(solveJi))cats['間忌']=1;           // 間接忌神
+    return Object.keys(cats).length;
+  }
+  // 擇元素：★交集最多(能解決最多狀況)＞陰陽可解＞陣營序＞干性＞變化後較小(近門檻)
+  var autoYongCand=null,yongElScore=-1;
+  yongElUse.forEach(function(e){var relIdx=targetRel.indexOf(elRelOf(e));var n=elNum(e);
+    var sc=(solveScore(e)*100000)+(needYY&&elHasPol(e,needYY)?10000:0)+((targetRel.length-relIdx)*1000)+(ganxingHit(elBase(e))?100:0)+(10-Math.min(n.ch,10));
+    if(sc>yongElScore){yongElScore=sc;autoYongCand=e;}});
+  // ================= 講義瀑布（2026-11-28）：① 氣勢（專旺／棄命 → 交戰通關）② 調候陰陽 ③ 扶抑（口訣位置序＋三特例）=================
+  var rkW=resolveKe(),killedW=rkW.killed;
+  var direct0=EL_LIST.filter(function(e){return data[e].yuan>=5;});
+  // 明＝天干（日干除外）＋地支本氣；暗＝地支藏干中餘氣
+  var mingAn=[];
+  ['yG','mG','hG'].forEach(function(p){var ch=cv(p);if(!ch||!GAN_EL[ch])return;mingAn.push({pos:p,ch:ch,el:GAN_EL[ch],ming:true,alive:!killedW[p],gan:true});});
+  ['yZ','mZ','dZ','hZ'].forEach(function(p){var ch=cv(p);if(!ch||!ZHI_EL[ch])return;mingAn.push({pos:p,ch:ch,el:ZHI_EL[ch],ming:true,alive:!killedW[p],gan:false});
+    var h=HIDDEN[ch]||'';for(var i=1;i<h.length;i++){var g0=h.charAt(i);if(GAN_EL[g0])mingAn.push({pos:p,ch:g0,el:GAN_EL[g0],ming:false,alive:true,gan:false});}});
+  function relCnt(rels,onlyMing,onlyAlive){return mingAn.filter(function(x){return rels.indexOf(relOfDay(dayEl,x.el))>=0&&(!onlyMing||x.ming)&&(!onlyAlive||x.alive);}).length;}
+  // 日元通根數（地支本氣或藏干含日主五行之地支數）
+  var rootZhi=['yZ','mZ','dZ','hZ'].filter(function(p){var ch=cv(p);if(!ch)return false;var h=HIDDEN[ch]||ch;for(var i=0;i<h.length;i++){if(GAN_EL[h.charAt(i)]===dayEl)return true;}return false;}).length;
+  var special=null; // {kind:'專旺'|'棄命', yong, xi, yao, why}
+  if(wxWang<=3){ // 專旺三條件（書59）：無明的有力之剋、無明的洩、明暗剋洩耗不滿三
+    var zc1=relCnt(['官殺'],true,true)===0,zc2=relCnt(['食傷'],true,false)===0,zc3=relCnt(['官殺','食傷','財'],false,false)<3;
+    var kxhCh=[KILLER[dayEl],SHENG[dayEl],KE[dayEl]].reduce(function(a,e){return a+data[e].ch;},0);
+    if(!zc3&&kxhCh<3)zc3=true; // 明暗個數滿三，但剋洩耗之變化後合計不滿三（藏干被剋、虛掉者不算）→ 仍視為不滿三（書例：110頁稼穡）
+    if(zc1&&zc2&&zc3)special={kind:'專旺',yong:dayEl,xi:GEN[dayEl],yao:SHENG[dayEl],why:'無明的有力之剋、無明的洩、明暗剋洩耗共 '+relCnt(['官殺','食傷','財'],false,false)+' 個'+(relCnt(['官殺','食傷','財'],false,false)<3?'（不滿三）':'，惟變化後合計 '+kxhCh+'（不滿三）')};
+  } else if(wxWang>=5){ // 棄命三條件（書59）：無明的有力之生、無明的根、明暗生助護不滿三
+    var qc1=relCnt(['印'],true,true)===0,qc2=['yZ','mZ','dZ','hZ'].every(function(p){return ZHI_EL[cv(p)]!==dayEl;}),qc3=relCnt(['印','比劫','食傷'],false,false)<3;
+    if(qc1&&qc2&&qc3)special={kind:'棄命',yong:KE[dayEl],xi:KILLER[dayEl],yao:SHENG[dayEl],why:'無明的有力之生、無明的根、明暗生助護共 '+relCnt(['印','比劫','食傷'],false,false)+' 個（不滿三）'};
+  }
+  // 生：燥土脆金，不算生金（不助強金）；濕土才生金
+  function shengs(t,target){var b=elBase(t);return SHENG[b]===target&&!(cuiJinT(t)&&target==='金');}
+  function cuiJin(t,target){return cuiJinT(t)&&target==='金';}
+  function tokOf(baseEl,pref){ if(baseEl!=='土')return baseEl; if(pref&&tuSplit[pref==='濕土'?'濕':'燥'].yuan>0)return pref; return '土'; } // 細部（指定燥／濕且地支有）才分，否則土一整格
+  // 交戰通關（兩模式共用）：原形≥3定交戰、變化後定強弱；剋者強→取洩剋者(通關)；被剋者強→取弱方(剋者)之印
+  //   （只取通關一途）審查：數字紅線（原形≥5／變化後≥3／質量≥1 不可）、命中須有、不可生／護忌神、有忌神時須解得了忌；陰陽合需者加分。土看「不要的」：火→濕土，其餘→燥土
+  var jiSet0={};direct0.forEach(function(j){jiSet0[j]=1;});
+  (function(){var sf={};EL_LIST.forEach(function(e){sf[e]=(e===dayEl||e===GEN[dayEl]);});var done=false;
+    [true,false].forEach(function(c){if(done)return;var g=EL_LIST.filter(function(e){return sf[e]===c&&data[e].yuan>=3;}).sort(function(a,b){return data[b].yuan-data[a].yuan;});if(g.length>=2){jiSet0[g[0]]=1;jiSet0[g[1]]=1;done=true;}});})();
+  var jiList0=Object.keys(jiSet0);
+  function tokYY(t){var b=elBase(t);if(t==='濕土'||t==='陰土')return '陰';if(t==='燥土'||t==='陽土')return '陽';return elYYel(b);}
+  function vetTong(t){var b=elBase(t),n=elNum(t);
+    if(n.yuan>=5||n.ch>=3||n.ma>=1)return '數字紅線';
+    if(n.yuan===0)return '命中無';
+    for(var i=0;i<jiList0.length;i++){var j=jiList0[i];if(j===b)return '本身為忌';if(shengs(t,j))return '生忌神('+j+')';if(KILLER[KILLER[j]]===b)return '護忌神('+j+')';}
+    if(jiList0.length){var ok=jiList0.some(function(j){return SHENG[j]===b||(KE[b]===j&&!(noKeShui(t)&&j==='水'));});if(!ok)return '解不了忌神';}
+    return '';}
+  var zhanPick=null,zhanTried=[],ZHAN_SECOND=false;
+  // 最大元素（看變化後＝實際力量，並列皆算）：通關元素若是它的幫手（同元素）或會生它 → 會讓最大者更大，不先考慮
+  function mkey(e){return data[e].ch;}
+  var maxYuan=Math.max.apply(null,EL_LIST.map(mkey));
+  var maxEls=EL_LIST.filter(function(e){return mkey(e)===maxYuan&&maxYuan>0;});
+  function helpsMax(t){var b=elBase(t);for(var i=0;i<maxEls.length;i++){var m=maxEls[i];
+    if(b===m)return '即最大元素'+m;
+    if(shengs(t,m))return '生最大元素'+m;
+    }  // 註：不以「護」論——通關＝洩強者，在五行循環上恰等於強者之「護」，若算進來通關永遠不成立
+    return '';}
+  (function(){
+    var ke2=[['木','土'],['火','金'],['土','水'],['金','木'],['水','火']],prs=[];
+    ke2.forEach(function(pr){var A=pr[0],B=pr[1],na=elNum(A),nb=elNum(B);if(A==='土'&&B==='水'&&tuAllWet)return;if(na.yuan>=3&&nb.yuan>=3)prs.push({A:A,B:B,mx:Math.max(na.yuan,nb.yuan),aStrong:(na.ch>=nb.ch)});});
+    prs.sort(function(x,y){return y.mx-x.mx;});
+    prs.forEach(function(z){if(zhanPick)return;var bA=elBase(z.A),bB=elBase(z.B);
+      var strongB=z.aStrong?bA:bB,weakB=z.aStrong?bB:bA,unwanted=strongB;
+      // ★ 先取通關；通關不合格（含「會幫最大元素」）→ 不在此硬取，交給下一原則（扶抑）。「剋強護弱」次選預設關閉（149案回歸：開啟反降 3 案）
+      var cands=z.aStrong?[{e:SHENG[bA],how:'洩強（'+z.A+'）生弱（'+z.B+'）·通關'}]
+                         :[{e:GEN[bA],how:'扶弱：生弱方'+z.A+'，強方'+z.B+'剋它而耗（被剋者強，不取通關，因通關者會生強方、洩弱方）'}];
+      if(ZHAN_SECOND)cands.push({e:KILLER[strongB],how:'剋強（'+strongB+'）護弱（'+weakB+'）·次選'});
+      for(var ci=0;ci<cands.length;ci++){var c=cands[ci];if(!c.e||c.e===bA||c.e===bB)continue;
+        var t=tokOf(c.e,(c.e==='土')?(unwanted==='火'?'濕土':'燥土'):'');
+        var bad=vetTong(t);if(!bad)bad=helpsMax(t);if(!bad&&feedsHeavy(t))bad='會讓質量≥2.3者增長';
+        zhanTried.push({pair:z.A+'剋'+z.B,t:t,how:c.how,bad:bad});
+        if(!bad){zhanPick={t:t,how:c.how,pair:z,strong:strongB};break;}}
+    });
+  })();
+  // ③ 扶抑：三小原則＋口訣位置序（天干 → 地支本氣 → 藏干〔月令藏干優先〕；同層 旺先剋後洩、弱先生後護）＋三特例
+  var yinEl=GEN[dayEl],shaEl=KILLER[dayEl],dayPolC=charPolarity(dgan);
+  var shaTou=['yG','mG','hG'].some(function(p){var ch=cv(p);return ch&&GAN_EL[ch]===shaEl&&charPolarity(ch)===dayPolC&&!killedW[p];}); // 七殺透干
+  var yinGan=['yG','mG','hG'].some(function(p){var ch=cv(p);return ch&&GAN_EL[ch]===yinEl&&!killedW[p];});
+  var yinJi=isStrong&&(jiSet0[yinEl]||data[yinEl].yuan>=4); // 身旺而印多為忌
+  var spNote='';
+  var roleOrder=isStrong?['官殺','食傷']:['印','食傷'];
+  if(isStrong&&yinJi){roleOrder=['財','官殺','食傷'];spNote='印多為忌 → 先用耗（財）';}
+  else if(!isStrong&&shaTou&&!yinGan){roleOrder=['食傷','印'];spNote='七殺透干剋身、天干無印化 → 先用護（食傷）';}
+  var chMaxV=Math.max.apply(null,EL_LIST.map(function(e){return data[e].ch;})),chMaxL=EL_LIST.filter(function(e){return data[e].ch===chMaxV&&chMaxV>0;});
+  // ★ 變化後最大的元素先劃掉（使用者定）；例外：專旺／棄命順勢（另由氣勢步處理）、最大值≤3 且並列
+  function isStrikeMax(t){var b=elBase(t);if(chMaxL.indexOf(b)<0)return false;
+    if(chMaxV<=3&&chMaxL.length>1)return false;
+    return true;}
+  function locFirst(){
+    var tiers=[['yG','mG','hG'],['mZ','yZ','dZ','hZ'],['mZ*','yZ*','dZ*','hZ*']];
+    for(var ti=0;ti<tiers.length;ti++){for(var ri=0;ri<roleOrder.length;ri++){var role=roleOrder[ri],hits=[];
+      tiers[ti].forEach(function(p){var hid=p.charAt(p.length-1)==='*',pp=hid?p.slice(0,2):p,ch=cv(pp);if(!ch)return;
+        var list=hid?(HIDDEN[ch]||'').slice(1).split(''):[ch];
+        list.forEach(function(c){var e=hid?GAN_EL[c]:elOf(pp,c);if(!e||relOfDay(dayEl,e)!==role)return;
+          var t=(e==='土')?((!hid&&ti===1&&tuType(c))?((tuType(c)==='燥')?'燥土':'濕土'):'土'):e,n=elNum(t);
+          var ch0ok=!isStrong&&(role==='印'||role==='食傷')&&n.yuan>0&&n.ch===0; // 身弱之生／護被剋成0 → 仍取，之後喜用互調
+          if(n.yuan===0||(n.ch===0&&!ch0ok)||(!ch0ok&&(!passTh(t)||!goodElig(t))))return;
+          if(extreme&&needYY&&charPolarity(c)!==needYY)return; // 陰陽很／非常偏：排除陰陽不利之字
+          if(feedsHeavy(t))return; // 質量≥2.3：不取生它、助它者
+          if(isStrikeMax(t))return;
+          hits.push({t:t,pos:pp,gan:c,hidden:hid,tier:ti,role:role,pol:charPolarity(c)});});});
+      if(hits.length){hits.sort(function(a,b){var sa=solveScore(a.t)*10+((needYY&&a.pol===needYY)?1:0),sb=solveScore(b.t)*10+((needYY&&b.pol===needYY)?1:0);return sb-sa;});return hits[0];}
+    }}
+    return null;}
+  var locPick=null,yongStep='';
+  if(yongMode!=='book'){locPick=locFirst();if(locPick){autoYongCand=locPick.t;yongStep='扶抑·'+['天干','地支','藏干'][locPick.tier]+'之'+({官殺:'剋',食傷:(isStrong?'洩':'護'),印:'生',財:'耗'})[locPick.role]+'（'+locPick.role+'）';}
+    else if(autoYongCand)yongStep='扶抑·交集最多（位置序無合格字，退回）';}
+  // ② 調候（講義第12頁／書61-62頁八條）：巳午未月宜水、亥子丑月宜火；無則 夏以陰土(濕土)、冬以陽土(燥土)暫代
+  function tiaohouCheck(){
+    var mz=cv('mZ'),season=({巳:'夏',午:'夏',未:'夏',亥:'冬',子:'冬',丑:'冬'})[mz];if(!season)return null;
+    var need=(season==='夏')?'水':'火',sub=(season==='夏')?'濕土':'燥土';
+    var R={season:season,need:need,t:null,why:''};
+    if(dayEl===need){R.why=season+'生、日元即'+need+' → 不需調候';return R;}
+    var gp=['yG','mG','hG'].filter(function(p){return GAN_EL[cv(p)]===need;}),zp=['yZ','mZ','dZ','hZ'].filter(function(p){return ZHI_EL[cv(p)]===need;});
+    var g=gp.length,z=zp.length;
+    if(g+z>=3){R.why=season+'生、干支見'+need+' '+(g+z)+' 個（三者成眾）→ 不需調候';return R;}
+    if(g+z===0){sub=(season==='夏')?'陰土':'陽土';var sn=elNum(sub);if(sn.yuan>0&&sn.ch<3&&sn.ma<1){R.t=sub;R.why=season+'生、局無'+need+' → '+sub+'（'+(season==='夏'?'己辰丑':'戊未戌')+'）暫代';}
+      else R.why=season+'生、局無'+need+'，亦無'+sub+'可暫代';return R;}
+    var ok=false;
+    if(g===1&&z===1)R.why='天地各一，最佳';
+    else if(g===2&&z===0)R.why='干見二'+need+'而支無';
+    else if(g===0&&z===1)R.why='支見一'+need+'而干無';
+    else if(g===1&&z===0)R.why='干見一'+need+'而支無';
+    else if(g===0&&z===2){var hurt=zp.filter(function(p){return killedW[p];}).length;
+      if(!hurt){R.why=season+'生、支見二'+need+'而干無、無去 → 不需調候';return R;}
+      R.why=(hurt===2?'支見二'+need+'皆傷':'支見二'+need+'去一留一');}
+    if(!passTh(need)){R.why+='，惟'+need+'過不了用神紅線';return R;}
+    R.t=need;R.why=season+'生 → 宜'+need+'調候（'+R.why+'）';return R;
+  }
+  var tiao=tiaohouCheck();
+  if(yongMode!=='book'&&tiao&&tiao.t){autoYongCand=tiao.t;yongStep='調候·'+tiao.why;}
+  // ===== 書模式（流雲邏輯 v1）：覆寫用/喜/要/妙 =====
+  var SEASON_YS={寅:'春',卯:'春',辰:'春',巳:'夏',午:'夏',未:'夏',申:'秋',酉:'秋',戌:'秋',亥:'冬',子:'冬',丑:'冬'};
+  function bookFive(){
+    function elsRel(r){return EL_LIST.filter(function(e){return relOfDay(dayEl,e)===r;});}
+    var camp=isStrong?['官殺','食傷','財']:['印','比劫','食傷']; // 三小：身旺剋>洩>耗；身弱生>助>護
+    var season=SEASON_YS[cv('mZ')]||'';
+    var note='';
+    var yEl=null;
+    // ★數字紅線（與自訂一致）：原形≥5、或變化後≥3、或質量≥1 → 不可能是用神。土取其較大子類判定。
+    function num5(e){return data[e];}
+    function gateOK(e){var n=num5(e);return n.yuan<5&&n.ch<3&&n.ma<1;}
+    // ① 氣勢（最優先·核心）：成勢(最旺原形≥5 或 佔總量四成) → 專旺順洩／從勢順從，壓過調候與扶抑。
+    //    格局用神（順勢之旺神／洩神）不受數字紅線限制（紅線僅規範扶抑用神）。
+    (function(){
+      var sum=EL_LIST.reduce(function(s,e){return s+data[e].yuan;},0);if(!sum)return;
+      var dom=EL_LIST[0];EL_LIST.forEach(function(e){if(data[e].yuan>data[dom].yuan)dom=e;});
+      var domV=data[dom].yuan,domRel=relOfDay(dayEl,dom);
+      var mzEl=ZHI_EL[cv('mZ')];                                       // 月令(提綱)五行
+      var dayCamp=data[dayEl].yuan+data[GEN[dayEl]].yuan;              // 日主黨(比劫+印)
+      var killDom=data[KILLER[dom]]?data[KILLER[dom]].yuan:0;          // 剋旺神者力量
+      if(domRel==='比劫'||domRel==='印'){                              // 真專旺：旺神極旺(≥6)+在提綱+剋神弱(≤1)
+        if(domV>=6&&mzEl===dom&&killDom<=1){var xiu=SHENG[dayEl];
+          if(data[xiu].yuan>0){yEl=xiu;note='氣勢·專旺順洩(食傷)';}else{yEl=dom;note='氣勢·專旺順勢';}}
+      } else {                                                         // 真從：日主無根(比劫+印≤1)+異黨成勢(≥5)
+        if(dayCamp<=1&&domV>=5){yEl=dom;note='氣勢·從勢('+domRel+')';}
+      }
+    })();
+    // ② 調候（條件觸發）：冬取火、夏取水（該五行命中有字且過數字紅線者）
+    if(!yEl&&tiao&&tiao.t){yEl=elBase(tiao.t);note='調候·'+tiao.why;}
+    // ③ 扶抑：依三小十神序，取命中有字且過數字紅線者；同序「點睛」取原形最小
+    if(!yEl){for(var i=0;i<camp.length&&!yEl;i++){var es=elsRel(camp[i]).filter(function(e){return data[e].yuan>0&&gateOK(e);});
+      if(es.length){es.sort(function(a,b){return data[a].yuan-data[b].yuan;});yEl=es[0];note='扶抑·'+camp[i];}}}
+    if(!yEl){var e0=elsRel(camp[0]).filter(gateOK);if(e0.length){yEl=e0[0];note='扶抑·'+camp[0]+'(無中生有)';}} // 退無中生有(原形0天然過紅線)
+    // 喜神：相生流通 — 洩用(用生) 或 生用(生用神者)，命中有字、原形大者優先
+    var xc=[SHENG[yEl],GEN[yEl]].filter(function(e){return e&&e!==yEl&&data[e].yuan>0;});
+    xc.sort(function(a,b){return data[b].yuan-data[a].yuan;});var xEl=xc[0]||null;
+    // 要神：與用神成剋關係 — 用剋(KE[用]) 或 剋用(剋用神者)，命中有字、原形大者優先
+    var yc=[KE[yEl],KILLER[yEl]].filter(function(e){return e&&[yEl,xEl].indexOf(e)<0&&data[e].yuan>0;});
+    yc.sort(function(a,b){return data[b].yuan-data[a].yuan;});var yaoE=yc[0]||null;
+    // 妙神：其餘生/剋關係未取者
+    var mc=[SHENG[yEl],GEN[yEl],KE[yEl],KILLER[yEl]].filter(function(e){return e&&[yEl,xEl,yaoE].indexOf(e)<0&&data[e].yuan>0;});
+    var mEl=mc[0]||null;
+    return {yong:yEl,xi:xEl,yao:yaoE,miao:mEl,note:note,season:season,camp:camp};
+  }
+  function toTok(baseEl){ return baseEl; }
+  var bookSel=null;
+  if(yongMode==='book'){ bookSel=bookFive(); if(bookSel.yong)autoYongCand=toTok(bookSel.yong); else autoYongCand=null; }
+  if(yongMode==='book'&&bookSel)yongStep='書·'+(bookSel.note||'');
+  var bookQishi=(yongMode==='book'&&bookSel&&/^氣勢/.test(bookSel.note||''));
+  // ===== 自訂模式（課堂流程，2026-11-28 使用者定）：專旺／棄命 → 調候（水火優先）→ 忌神解法（直接 → 間接，剋／洩／耗；含交戰通關、陰陽）→ 扶抑位置序 =====
+  var jiPick=null,jiTable=[];
+  if(yongMode!=='book'){
+    var dirSet=direct0.slice(),indSet=Object.keys(jiSet0).filter(function(e){return direct0.indexOf(e)<0;});
+    var tongBases={};if(zhanPick)tongBases[elBase(zhanPick.t)]=zhanPick.t;
+    function howSolve(t,ji){var b=elBase(t);if(b===ji)return '';
+      if(KILLER[ji]===b&&!(noKeShui(t)&&ji==='水'))return '剋';if(SHENG[ji]===b)return '洩';if(KE[ji]===b)return '耗';return '';}
+    function candWhy(t){var n=elNum(t),b=elBase(t);
+      if(dirSet.indexOf(b)>=0)return '本身為直接忌神';
+      if(n.yuan===0)return '命中無';if(n.ch===0&&!(zhanPick&&elBase(zhanPick.t)===b)&&!(!isStrong&&(relOfDay(dayEl,b)==='印'||relOfDay(dayEl,b)==='食傷')))return '變化後0'; // 身弱之生／護被剋成0 仍可取（之後喜用互調） // 交戰之通關／扶弱元素變化後0仍可取，之後喜用互調
+      if(n.ch>=3)return '變化後≥3';if(n.ma>=1)return '質量≥1';
+      if(!goodElig(t))return (b==='土'&&tuTotal>=4)?'土合計≥4':'生旺官殺者';
+      return '';}
+    // 忌神解法表（供顯示）：每個忌神的 剋／洩／耗 者
+    [['直接',dirSet],['間接',indSet]].forEach(function(grp){grp[1].forEach(function(ji){
+      var row={kind:grp[0],ji:ji,items:[]};
+      [['剋',KILLER[ji]],['洩',SHENG[ji]],['耗',KE[ji]]].forEach(function(m){var e=m[1];
+        var toks=(e==='土')?['土'].concat(m[0]==='剋'?(tuSplit['燥'].yuan>0?['燥土']:[]):['燥土','濕土'].filter(function(x){return tuSplit[x==='燥土'?'燥':'濕'].yuan>0;})):[e];
+        toks.forEach(function(t){row.items.push({how:m[0],t:t,bad:candWhy(t)});});});
+      jiTable.push(row);});});
+    if(dirSet.length||indSet.length||zhanPick){
+      var MS={'剋':3,'洩':2,'耗':1},best=null,bestSc=0;
+      CANDELS.forEach(function(t){if(candWhy(t))return;var b=elBase(t);if((t==='燥土'||t==='濕土')&&!tuSplit[t==='燥土'?'燥':'濕'].yuan)return;
+        var dN=0,iN=0,ms=0,hows=[];
+        dirSet.forEach(function(j){var h=howSolve(t,j);if(h){dN++;ms=Math.max(ms,MS[h]);hows.push(h+j);}});
+        indSet.forEach(function(j){var h=howSolve(t,j);if(h){iN++;ms=Math.max(ms,MS[h]);hows.push(h+j);}});
+        var tg=(tongBases[b]===t)?1:0,yy=(needYY&&tokYY(t)===needYY)?1:0,fu=(targetRel.indexOf(relOfDay(dayEl,b))>=0)?1:0;
+        if(feedsHeavy(t))return;if(isStrikeMax(t))return;var cH=cutsHeavy(t); // 質量≥2.3：不取生它、助它者
+        if(!dN&&!iN&&!tg)return;
+        if(!isStrong&&!tg&&relOfDay(dayEl,b)==='比劫')return; // 身弱：用神找生（印）或護（食傷）；比劫是「助」＝喜神，不當用神
+        var sc=dN*1000+iN*100+tg*30+yy*10+ms*2+fu+cH*50 /* 剋／洩質量≥2.3 者加分 */;
+        if(dirSet.some(function(j){return shengs(t,j);}))sc-=500; // 會生直接忌神（如火金交戰、金為忌時之土）→ 排在同級之後
+        if(sc>bestSc){bestSc=sc;best={t:t,hows:hows,tg:tg,yy:yy,dN:dN,iN:iN};}});
+      if(best)jiPick=best;
+    }
+    if(jiPick&&!special&&!(tiao&&tiao.t)){autoYongCand=jiPick.t;
+      yongStep='忌神解法·'+(jiPick.hows.length?jiPick.hows.join('、'):'')+(jiPick.tg?(jiPick.hows.length?'；':'')+(zhanPick&&!zhanPick.pair.aStrong?'交戰扶弱（'+zhanPick.pair.B+'強'+zhanPick.pair.A+'弱，生'+zhanPick.pair.A+'）':'交戰通關'):'')+(jiPick.yy?'；陰陽合命主':'');}
+  }
+  // ===== 書56頁：日元不旺、不弱，或稍旺、稍弱 → ①先用獨印或無印 ②用獨、無之剋 ③洩 ④耗 ⑤用獨財庫 ⑥用獨根 =====
+  //   獨＝變化後 1（書393頁：一者為獨）；無＝命中原形 0（零者為無，無中生有）
+  var duWu=null,duWuNote='';
+  var nearMid=wxSrcBook?(wxWang===4):(wxWang>=3&&wxWang<=5); // 書比分：差0或±1（不旺不弱、稍旺、稍弱）；舊法：值3～5
+  if(nearMid&&!special){
+    var DW=[['印','生'],['官殺','剋'],['食傷','洩'],['財','耗']],REL2={'印':GEN[dayEl],'比劫':dayEl,'食傷':SHENG[dayEl],'財':KE[dayEl],'官殺':KILLER[dayEl]};
+    for(var dwi=0;dwi<DW.length&&!duWu;dwi++){var e=REL2[DW[dwi][0]],n=data[e];
+      if(n.yuan===0){duWu={t:tokOf(e),why:'無'+DW[dwi][0]+'（命中無，無中生有）',role:DW[dwi][0]};break;}
+      if(n.ch===1){var t1=tokOf(e);if(passTh(t1)&&!feedsHeavy(t1)){duWu={t:t1,why:'獨'+DW[dwi][0]+'（變化後1）',role:DW[dwi][0]};break;}
+        else duWuNote+='獨'+DW[dwi][0]+'過不了紅線；';}
+    }
+    if(!duWu){ // ⑤ 獨財庫：財之庫（水庫辰、火庫戌、金庫丑、木庫未；財為土時辰戌丑未皆是）在地支只出現一次
+      var cai=KE[dayEl],KU={'水':['辰'],'火':['戌'],'金':['丑'],'木':['未'],'土':['辰','戌','丑','未']}[cai];
+      var kuP=['yZ','mZ','dZ','hZ'].filter(function(p){return KU.indexOf(cv(p))>=0;});
+      if(kuP.length===1){var kc=cv(kuP[0]),kt=(tuType(kc)==='燥')?'燥土':'濕土';duWu={t:kt,why:'獨財庫（'+POS_LBL[kuP[0]]+kc+'）',role:'財庫'};}
+    }
+    if(!duWu){ // ⑥ 獨根：日主只通根於一地支
+      if(rootZhi===1)duWu={t:tokOf(dayEl),why:'獨根（日主只通根一支）',role:'根'};
+    }
+  }
+  // 自訂：忌神解法優先，無解法時才用；書模式直接用
+  if(duWu&&!special&&!(tiao&&tiao.t)&&!(yongMode!=='book'&&jiPick)){autoYongCand=duWu.t;yongStep='不旺不弱·'+duWu.why+'（書56頁：先用獨印或無印，再獨、無之剋、洩、耗）';}
+  // 書模式優先序：專旺／棄命 ＞ 調候 ＞ 交戰通關 ＞ 扶抑（149案回歸：調候命中75%、交戰43%、扶抑42%）
+  if(yongMode==='book'&&zhanPick&&!bookQishi&&!(tiao&&tiao.t)){autoYongCand=zhanPick.t;yongStep='氣勢·交戰通關（'+zhanPick.pair.A+'剋'+zhanPick.pair.B+'，變化後'+zhanPick.strong+'強；'+zhanPick.how+'）';}
+  if(special){autoYongCand=tokOf(special.yong);yongStep='氣勢·'+special.kind+'順勢（'+special.why+'）';}
+  // 第二層：代表字（字為輔）
+  var manualActive=(manualYong&&posInfo[manualYong]&&manualYong!=='dG');
+  var yongEl,yongCand=null,yong=null,yongGan='',yongHidden=null;
+  if(manualActive){yongEl=posInfo[manualYong].el;yongCand=yongEl;yong=manualYong;yongGan=posInfo[manualYong].ch;}
+  else if(autoYongCand){yongCand=autoYongCand;yongEl=elBase(autoYongCand);var reps=repsOf(autoYongCand);
+    if(reps.length){var r=reps[0];yong=r.pos;yongGan=r.gan;if(r.hidden)yongHidden={pos:r.pos,gan:r.gan,el:yongEl,tier:r.tier};}}
+  // 用陰 fallback 順序（無合格好神用神時）：干性 ＞ 陰印 ＞ 陰比劫（如 辛：壬水干性＞濕土印＞陰金比劫）
+  var yinOrder=[];
+  if(!yongEl&&needYY){
+    (GANXING[dgan]||[]).forEach(function(gg){var e=GAN_EL[gg];if(e&&yinOrder.indexOf(e)<0)yinOrder.push(e);}); // 干性所喜(辛→壬→水)
+    var inkEl=GEN[dayEl];var inkTok=(inkEl==='土')?'濕土':inkEl;if(yinOrder.indexOf(inkTok)<0)yinOrder.push(inkTok); // 陰印(土取濕)
+    var bjTok=(dayEl==='土')?'濕土':dayEl;if(yinOrder.indexOf(bjTok)<0)yinOrder.push(bjTok); // 陰比劫
+  }
+  // 忌神（五行層）direct／shengFu／indirectPair 已於擇用神前定義（供交集評分）
+  // 真忌神：於五神(用/喜/要/妙)確定後計算（見 goodRole 之後）。
+  // 交戰 zhanPairs／zhan 已於擇用神前定義（供交集評分）；土拆燥/濕（濕土不剋水），通關＝洩剋者生被剋者、制＝剋「剋者」
+  // 喜神：生用神 或 剋忌神
+  // 好神門檻：變化後 ≤3 且 質量 ≤1；並套好神資格 goodElig（原形0不列、土合計≥3不列、生旺官殺者不列）
+  function okGood(e){return data[e].ch<=3&&data[e].ma<=1&&goodElig(e);}
+  // 喜神／要神專用資格：放寬「原形0」限制（可為被剋成0 或 原始數字為0 的元素）；仍排 原形≥5、土合計≥4、生旺官殺者
+  function goodEligXi(e){var b=elBase(e);
+    if(data[b].yuan>=5)return false;
+    if(b==='土'&&tuTotal>=4)return false;
+    if(guanFeeder&&b===guanFeeder)return false;
+    return true;}
+  function okGoodXi(e){return data[e].ch<=3&&data[e].ma<=1&&goodEligXi(e);}
+  // 忌神數字分級（原形）：3＝閒神、4＝閒忌之神、≥5＝忌神（＞3 就要注意）
+  function jiLevel(y){return y>=5?'忌神':(y>=4?'閒忌之神':(y>=3?'閒神':''));}
+  // 好神不重疊：依權重 用神→喜神→要神→妙神 逐一排除已被選的五行
+  var taken={};if(yongEl)taken[yongEl]=1;
+  // 喜神＝用神的好朋友：與用神「生 或 護」的關係，★生優先、無合格之生才取護（生用神者＝GEN[用神]；護用神者＝剋「剋用神者」＝KILLER[KILLER[用神]]）；另加剋制忌神（閒忌之神以上＝原形≥4）者。須過門檻、未被選。放寬可為被剋成0 或 原形0 元素。
+  var jiForXi=EL_LIST.filter(function(e){return data[e].yuan>=4;});
+  // 每種神只取 1 個。喜神優先序：生用神 ＞ 護用神 ＞ 剋忌神者(忌神原形大者優先)。
+  var xiPref=[];
+  if(yongEl){var shengEl=GEN[yongEl],huEl=KILLER[KILLER[yongEl]];
+    if(shengEl&&shengEl!==yongEl)xiPref.push(shengEl);   // 生：優先
+    if(huEl&&huEl!==yongEl)xiPref.push(huEl);            // 護：次之
+  }
+  jiForXi.slice().sort(function(a,b){return data[b].yuan-data[a].yuan;}).forEach(function(j){var k=KILLER[j];if(k)xiPref.push(k);}); // 剋忌神者
+  // ★ 第13頁（書56）旺弱分級 → 喜／要：旺 喜耗、弱 喜助（＝用神之生或護中合扶抑方向者）；稍弱（除非只通根一支）喜剋或洩、不需助
+  var REL_EL={'印':GEN[dayEl],'比劫':dayEl,'食傷':SHENG[dayEl],'財':KE[dayEl],'官殺':KILLER[dayEl]};
+  var lvl=(wxWang===4)?1:(isStrong?Math.min(4,5-wxWang):Math.min(4,wxWang-3));
+  var lvlName=(isStrong?'正':'負')+lvl+'（'+(['','稍','','很','非常'][lvl]||'')+(isStrong?'旺':'弱')+'）';
+  var shaoRuoNoZhu=(!isStrong&&lvl===1&&rootZhi!==1);
+  var yongRel=yongEl?relOfDay(dayEl,yongEl):'';
+  var dirRels=isStrong?['財','官殺','食傷']:['印','比劫','食傷'];
+  var xiRule='',xiEl=null;
+  // ★ 喜神只看「與用神的關係」（使用者定，2026-12-07）：喜神＝用神之生 或 用神之護，二選一。
+  //   不再套日元條件（生旺官殺者排除、第13頁 旺喜耗／弱喜助 分級、剋忌神退路）。
+  //   保留：本身不可為直接忌神（原形≥5）、數字紅線（變化後≤3、質量≤1）；
+  //   排序：合日元扶抑方向者先；會生直接忌神、會讓質量≥2.3元素增長者往後排。
+  function xiOK(e){var b=elBase(e);return data[e].ch<=3&&data[e].ma<=1&&data[b].yuan<5;}
+  if(yongEl){
+    var xiTry=[];
+    if(special){xiTry=[special.xi];xiRule=special.kind+'：喜'+(special.kind==='專旺'?'印（生旺神）':'官殺（從勢鏈之尾）');}
+    else{
+      xiTry=[GEN[yongEl],KILLER[KILLER[yongEl]]].filter(function(e){return e&&e!==yongEl;});
+      xiTry.sort(function(a,b){return (dirRels.indexOf(relOfDay(dayEl,b))>=0?1:0)-(dirRels.indexOf(relOfDay(dayEl,a))>=0?1:0);});
+      xiTry.sort(function(a,b){return (feedsHeavy(a)?1:0)-(feedsHeavy(b)?1:0);});
+      var feedsJi=function(e){return direct0.some(function(j){return SHENG[e]===j;});};
+      xiTry.sort(function(a,b){return (feedsJi(a)?1:0)-(feedsJi(b)?1:0);});
+      xiRule='喜神只看與用神的關係 → 用神之生（'+GEN[yongEl]+'）或護（'+KILLER[KILLER[yongEl]]+'），合扶抑方向者先';
+    }
+    var xiFail=[];
+    for(var xt=0;xt<xiTry.length;xt++){var xe2=xiTry[xt];if(!xe2||xe2===yongEl)continue;
+      if(taken[xe2]){xiFail.push(xe2+'已被選');continue;}
+      if(special||xiOK(xe2)){xiEl=xe2;if(xt>0&&!special)xiRule+='；'+xiFail.join('、')+' → 取 '+xe2;break;}
+      var bb=elBase(xe2);xiFail.push(xe2+(data[bb].yuan>=5?'為直接忌神（原形'+data[bb].yuan+'）':(data[xe2].ch>3?'變化後'+data[xe2].ch+'＞3':'質量'+data[xe2].ma+'＞1')));}
+    if(!xiEl&&!special)xiRule+='；'+xiFail.join('、')+' → 本盤無喜神';
+  }
+  // ★ 喜用互調：用神「變化後＝0」→ 必然喜用互調（喜神＝用神之護或生，升為用神）
+  var swapNote='';
+  if(!manualActive&&yongEl&&yongCand&&elNum(yongCand).ch===0&&xiEl){
+    var oldY=yongEl,swTo=xiEl;
+    if(!special&&!passTh(tokOf(swTo))){ // 數字紅線優先：喜神過不了用神紅線 → 改取用神之另一個生／護
+      [GEN[oldY],KILLER[KILLER[oldY]]].forEach(function(e){if(swTo!==xiEl)return;if(e&&e!==oldY&&e!==xiEl&&data[e].yuan>0&&passTh(tokOf(e))&&goodEligXi(e))swTo=e;});}
+    swapNote='原用神 '+oldY+' 變化後＝0 → 喜用互調：'+swTo+' 升為用神、'+oldY+' 改為喜神'+(swTo!==xiEl?'（原喜神 '+xiEl+' 過不了用神紅線，改取用神之生／護 '+swTo+'）':'');
+    xiEl=swTo;
+    yongEl=xiEl;yongCand=tokOf(xiEl);yong=null;yongGan='';yongHidden=null;
+    var reps2=repsOf(yongCand);if(reps2.length){var r2=reps2[0];yong=r2.pos;yongGan=r2.gan;if(r2.hidden)yongHidden={pos:r2.pos,gan:r2.gan,el:yongEl,tier:r2.tier};}
+    xiEl=oldY;taken={};taken[yongEl]=1;yongRel=relOfDay(dayEl,yongEl);
+  }
+  if(!manualActive&&yongCand&&(special||zhanPick&&yongCand===zhanPick.t||swapNote))yongThreshWaived=(!special&&!passTh(yongCand)); // 門檻標示依最終用神
+  var xiEls=xiEl?[xiEl]:[];if(xiEl)taken[xiEl]=1;
+  // 要神：以「單獨/少數」(原形最小)之五行為主；須過門檻(可被剋成0或原形0)、未被選；
+  //       且 ★不可為忌神、★不可為生官殺者(剋日主之協助單位，如日主金→官殺火→生火之木 不可當要神)。
+  var guanFeederYao=GEN[guanEl]; // 生官殺(剋日主)者＝剋之協助單位
+  var jiSetYao={};direct.forEach(function(j){jiSetYao[j]=1;});indirectPair.forEach(function(j){jiSetYao[j]=1;});
+  var yao=null,yaoYuan=Infinity,yaoDiff=-1,yaoRule='',yaoDone=false;
+  // ★ 要神（使用者定，2026-11-30）：看整個大局——取「剋掉或洩掉 質量最大元素」者；若剋、洩已被用神／喜神用掉 → 可無要神（要神、妙神非必然）
+  // ★ 要神存在條件（使用者定，2026-11-30）：①日元差三以上（書349頁：負三需要神）②或有元素質量≥2.3（不可再增長，需要神剋／洩它）；兩者皆無 → 不取要神
+  var yaoNeed=(bsc&&Math.abs(bsc.d)>=3),yaoHeavy=(heavyEls.length>0);
+  if(!special&&!yaoNeed&&!yaoHeavy){yaoDone=true;yaoRule='差 '+(bsc?((bsc.d>0?'+':'')+bsc.d):'?')+'（未達差三）且無質量≥2.3 之元素 → 不取要神（書349頁：負一靠用神、負二加喜神即可）';}
+  else if(yongEl&&!special){ // 兩模式共用（149案回歸：自訂要神 25.2%→30.8%、書模式 31.8%→32.7%）
+    yaoDone=true;
+    var maV=Math.max.apply(null,EL_LIST.map(function(e){return data[e].ma;}));
+    var maEls=EL_LIST.filter(function(e){return data[e].ma===maV&&maV>0;});
+    var tried=[];
+    maEls.forEach(function(m){if(yao)return;
+      var cands=[['剋',KILLER[m]],['洩',SHENG[m]],['耗',KE[m]]]; // 先剋、再洩、再耗
+      cands.forEach(function(c){if(yao)return;var e=c[1];
+        if(taken[e]){tried.push(c[0]+m+'＝'+e+'（已為'+(e===yongEl?'用神':'喜神')+'）');return;}
+        yao=e;yaoYuan=data[e].yuan;yaoRule='大局：'+c[0]+'掉質量最大的 '+m+'（質量 '+maV+'）'+'〔需要神：'+[yaoNeed?'差'+(bsc.d>0?'+':'')+bsc.d:'',yaoHeavy?'質量≥2.3（'+heavyEls.join('、')+'）':''].filter(Boolean).join('、')+'〕';});});
+    if(!yao)yaoRule='大局：質量最大 '+maEls.join('、')+'（'+maV+'）之剋、洩、耗皆已被用神、喜神用掉（'+tried.join('；')+'）→ 本盤無要神';
+  }
+  (function(){ if(!yongEl||yaoDone)return; var tr=[];
+    if(special){tr=[special.yao];yaoRule=special.kind+'：要'+(special.kind==='專旺'?'順洩（食傷，多在藏干／行運）':'食傷（從勢鏈之首）');}
+    else if(lvl===1){tr=isStrong?[REL_EL['印']]:[REL_EL['官殺'],REL_EL['食傷']];yaoRule='等級1（稍）→ 要神反向：'+(isStrong?'要生（印）':'要剋或洩');}
+    else if(lvl===2){yaoRule='等級2 → 第13頁不另取要神，依少數原則';}
+    else{ if(isStrong){tr=(yongRel==='官殺')?[REL_EL['食傷']]:((yongRel==='食傷')?[REL_EL['官殺']]:[REL_EL['食傷'],REL_EL['官殺']]);yaoRule='等級'+lvl+'（'+(lvl===3?'很':'非常')+'旺）→ 要神同向：洩（或剋）';}
+          else{tr=(yongRel==='食傷')?[REL_EL['印'],REL_EL['比劫']]:[REL_EL['食傷']];yaoRule='等級'+lvl+'（'+(lvl===3?'很':'非常')+'弱）→ 要神同向：護';} }
+    for(var i=0;i<tr.length;i++){var e=tr[i];if(!e||taken[e])continue;
+      if(special){yao=e;yaoYuan=data[e].yuan;return;}
+      if(!okGoodXi(e)||jiSetYao[e]||e===guanFeederYao||data[e].yuan===0)continue;
+      yao=e;yaoYuan=data[e].yuan;return;}
+    if(tr.length)yaoRule+='（指定者不合格，退回少數原則）';
+  })();
+  if(!yao&&!yaoDone)EL_LIST.forEach(function(e){
+    if(!okGoodXi(e)||taken[e])return;
+    if(data[e].yuan===0)return;       // 要神＝命中有之「少數」元素(present)；原形0(無中生有)歸妙神
+    if(jiSetYao[e])return;            // 不可為忌神(直接/間接)
+    if(e===guanFeederYao)return;      // 不可為生官殺者(剋相關協助)
+    var yn=data[e].yuan,dd=Math.abs(data[e].yuan-data[e].ch);
+    if(yn<yaoYuan||(yn===yaoYuan&&dd>yaoDiff)){yaoYuan=yn;yaoDiff=dd;yao=e;} // 原形最小(單獨少數)優先，同數取差異最大
+  });
+  if(yao)taken[yao]=1;
+  // 妙神：只取 1 個。人生偶然、非常態之助、久久一次的巧妙驚喜 → 方向一「無中生有(原形0)」優先；方向二「變化後1單一(原形>0)」。
+  //       同排 忌神、生官殺者、已被選；資格放寬可為原形0(goodEligXi)。
+  function miaoElig(e){return !taken[e]&&!jiSetYao[e]&&e!==guanFeederYao&&goodEligXi(e);}
+  var miao={},miaoEl=null;
+  // ★ 妙神（書350頁〈妙神論〉）：「妙神以獨、無者，或造成八字之起伏為主（如獨陽刃），或為一生難得之一妙。」
+  //   書例48個妙神：「獨」26（獨印最多）、藏干13、陽刃造成起伏8、獨財庫5。要神不存在時通常也無妙神。
+  {
+    var REN2={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"},rz2=REN2[dgan];
+    var renHit=rz2?['yZ','mZ','dZ','hZ'].filter(function(p){return cv(p)===rz2;}):[];
+    function freeM(e){return e&&!taken[e];}
+    // ① 陽刃造成起伏（獨陽刃）
+    if(renHit.length&&freeM(dayEl)){miaoEl=dayEl;miao[dayEl]='陽刃（'+POS_LBL[renHit[0]]+rz2+'）造成起伏';}
+    // ② 獨：變化後1（獨印優先，再剋、洩、耗、比劫）
+    if(!miaoEl){var ORD=[GEN[dayEl],KILLER[dayEl],SHENG[dayEl],KE[dayEl],dayEl];
+      ORD.forEach(function(e){if(miaoEl||!freeM(e))return;if(data[e].ch===1&&data[e].yuan>0){miaoEl=e;var rr=relOfDay(dayEl,e);miao[e]='獨'+({印:'印',官殺:'官殺',食傷:'食傷',財:'財',比劫:'根'})[rr]+'（變化後1）';}});}
+    // ③ 獨財庫
+    if(!miaoEl){var cai2=KE[dayEl],KU2={'水':['辰'],'火':['戌'],'金':['丑'],'木':['未'],'土':['辰','戌','丑','未']}[cai2];
+      var kp=['yZ','mZ','dZ','hZ'].filter(function(p){return KU2.indexOf(cv(p))>=0;});
+      if(kp.length===1&&freeM('土')){miaoEl='土';miao['土']='獨財庫（'+POS_LBL[kp[0]]+cv(kp[0])+'）';}}
+    // ④ 無：命中原形0（一生難得之一妙）
+    if(!miaoEl)EL_LIST.forEach(function(e){if(miaoEl||!freeM(e))return;if(data[e].yuan===0){miaoEl=e;miao[e]='無（命中無，運來一妙）';}});
+  }
+  var miaoEls=miaoEl?[miaoEl]:[];if(miaoEl)taken[miaoEl]=1;
+  // 書模式：以書邏輯覆寫 喜/要/妙（喜＝相生流通、要＝剋關係、妙＝其餘生剋）
+  if(yongMode==='book'&&bookSel&&bookQishi&&!special){
+    taken={};if(yongEl)taken[yongEl]=1;
+    xiEls=(bookSel.xi&&bookSel.xi!==yongEl)?[bookSel.xi]:[];xiEls.forEach(function(e){taken[e]=1;});
+    yao=(bookSel.yao&&!taken[bookSel.yao])?bookSel.yao:null;if(yao)taken[yao]=1;
+    miao={};miaoEl=(bookSel.miao&&!taken[bookSel.miao])?bookSel.miao:null;miaoEls=miaoEl?[miaoEl]:[];if(miaoEl){taken[miaoEl]=1;miao[miaoEl]='書·生剋關係';}
+  }
+  // 好神集合（供圈選制忌神之好選擇）
+  var goodSet={};if(yongEl)goodSet[yongEl]=1;xiEls.forEach(function(e){goodSet[e]=1;});if(yao)goodSet[yao]=1;miaoEls.forEach(function(e){goodSet[e]=1;});
+  // 關鍵字＝八字八字中「含好神元素最多」之字（地支計本氣＋藏干）。好神元素→角色對照：
+  var goodRole={};if(yongEl)goodRole[yongEl]='用神';xiEls.forEach(function(e){if(!goodRole[e])goodRole[e]='喜神';});if(yao&&!goodRole[yao])goodRole[yao]='要神';miaoEls.forEach(function(e){if(!goodRole[e])goodRole[e]='妙神';});
+  // 真忌神：五神(用/喜/要/妙，尤重前三)若在命中有真實字且遭剋，剋它者之五行即真忌神。
+  var trueJi=[];
+  (function(){ var rkTJ=resolveKe(),tjSet={};
+    function addAtk(tgt){ rkTJ.edges.forEach(function(e){ if(e.tgt!==tgt)return; var sc=cv(e.src),sel=elOf(e.src,sc); if(sel)tjSet[sel]=1; }); }
+    // 用神（含藏干用神：宿主地支須被月令剋，藏干才算全消＝被剋）
+    if(yong){ var tjT=yongHidden?yongHidden.pos:yong;
+      var hit=yongHidden?(rkTJ.killed[tjT]&&rkTJ.edges.some(function(e){return e.tgt===tjT&&e.src==='mZ';})):true;
+      if(hit)addAtk(tjT);
+    }
+    // 喜/要/妙：命中各字(本氣)屬該好神且遭剋者，剋它者亦為真忌神
+    POS_ORDER.forEach(function(p){ if(p==='dG')return; var pi=posInfo[p]; if(!pi)return; var role=goodRole[pi.el];
+      if(!role||role==='用神')return;                               // 用神已處理
+      if(!rkTJ.edges.some(function(e){return e.tgt===p;}))return;    // 無人剋則略
+      addAtk(p);
+    });
+    trueJi=Object.keys(tjSet);
+  })();
+  function posGoodEls(p){var pi=posInfo[p];if(!pi)return [];var els=[];
+    if(p.charAt(1)==='G'){if(pi.el)els.push(pi.el);}
+    else{var h=HIDDEN[pi.ch]||pi.ch;for(var i=0;i<h.length;i++){var e=GAN_EL[h.charAt(i)];if(e&&els.indexOf(e)<0)els.push(e);}}
+    return els.filter(function(e){return goodRole[e];});
+  }
+  var keyPos=null,keyScore=-1,keyEls=[];
+  POS_ORDER.forEach(function(p){if(!posInfo[p])return;var ge=posGoodEls(p);
+    var sc=ge.length*10+(p===yong?3:0)+(p.charAt(1)==='Z'?1:0); // 好神多者優先；同數優先用神字、再地支
+    if(sc>keyScore){keyScore=sc;keyPos=p;keyEls=ge;}
+  });
+  function g(e){return e?('<b class="el-'+EL_ID2[e]+'">'+e+'</b>'):'—';}
+  function gi(p){var pi=posInfo[p];return pi?('<span class="ys-posl">'+POS_LBL[p]+'</span><b class="el-'+EL_ID2[pi.el]+'">'+pi.ch+'</b>'):'—';} // 字位顯示
+  function listEls(a){return (a&&a.length)?a.map(g).join('、'):'—';}
+  function mkGood(e){return goodSet[e]?('<span class="ys-good">◎'+g(e)+'</span>'):g(e);}
+  function remedyOk(e){return data[e].yuan<4;} // 制化手段本身若為忌（閒忌之神以上＝原形≥4）則不列
+  function kongzhi(ji){var k=KILLER[ji],x=SHENG[ji],ps=[];
+    if(remedyOk(k))ps.push('可剋：'+mkGood(k)); if(remedyOk(x))ps.push('可洩：'+mkGood(x));
+    return ps.length?ps.join('・'):'（可剋/可洩者本身為忌，不列）';}
+  // 明細表：土拆成燥土／濕土兩列分別計算
+  var tuRel=relOfDay(dayEl,'土');
+  var dispRows=[['木',data['木'],'木',elYYel('木')],['火',data['火'],'火',elYYel('火')],
+    ['土',data['土'],'土','—']].concat(tuSplit['燥'].yuan>0?[['　燥土（未戌）',tuSplit['燥'],'土','陽']]:[]).concat(tuSplit['濕'].yuan>0?[['　濕土（辰丑）',tuSplit['濕'],'土','陰']]:[]).concat([
+    ['金',data['金'],'金',elYYel('金')],['水',data['水'],'水',elYYel('水')]]);
+  var rows=dispRows.map(function(r){var name=r[0],d=r[1],el=r[2],yy=r[3];
+    var rel=(el==='土')?tuRel:data[el].rel;
+    var isC=(targetRel.indexOf(rel)>=0&&d.ch<=3&&d.ma<=1);
+    var hi=(el==='土')?(yongEl==='土'&&(name==='土'?!(yongCand==='燥土'||yongCand==='濕土'):(name.indexOf(yongCand)>=0))):(el===yongEl);
+    var yuanTxt=(d.yuan===0)?'<span title="無中生有：本來就無，可由運補" style="color:#0d7a86;font-weight:bold">0</span>':String(d.yuan);
+    var chTxt=(d.ch===0)?(d.yuan===0?'<span title="無中生有" style="color:#0d7a86;font-weight:bold">0</span>':'<span title="被剋歸零：本有今無（未必好）" style="color:#c0392b;font-weight:bold">0</span>'):String(d.ch);
+    return '<tr'+(hi?' class="ys-yong"':'')+'><td><b class="el-'+EL_ID2[el]+'">'+name+'</b></td><td>'+(rel||'—')+'</td><td>'+yuanTxt+'</td><td>'+chTxt+'</td><td>'+d.ma+'</td><td>'+yy+'</td><td>'+(isC?'✔':'')+(duEls[el]?' ★':'')+'</td></tr>';
+  }).join('');
+  var wxLabel=(wxWang<=3)?'偏強':(strongByMid?'中和略旺':(weakByMid?'中和略弱':(isMid?'中和（暫以弱論）':'偏弱')));
+  var campName=isStrong?(wxLabel+' → 取「剋（官殺）／洩（食傷）」'+(caiHaoFallback?'；剋洩俱無 → 退取「耗（財）」':'（剋洩俱無時退取耗（財））')):(wxLabel+' → 取「生（印）／護（食傷）」'+(biZhuFallback?'；生護俱無 → 退取「助（比劫）」':'（生護俱無時退取助（比劫））'));
+  var leanName=(yyWang===4&&chartLean)?'略':['','偏','很','非常','極致'][Math.min(leanStrength,4)];
+  var chartLeanTxt=chartLean?('命局'+leanName+chartLean):'陰陽中和';
+  var yongPol=yong?charPolarity(yongGan):'';
+  function giYong(){if(yongHidden){var pi=posInfo[yong];return '<span class="ys-posl">'+POS_LBL[yong]+'</span><b class="el-'+EL_ID2[pi.el]+'">'+pi.ch+'</b><span style="font-size:10px;color:#9a7b3a">藏</span><b class="el-'+EL_ID2[yongHidden.el]+'">'+yongHidden.gan+'</b>';}return gi(yong);}
+  function gz(e){var b=elBase(e);return '<b class="el-'+EL_ID2[b]+'">'+e+'</b>';}
+  function mkG2(e){return goodSet[e]?('<span class="ys-good">◎'+g(e)+'</span>'):g(e);}
+  function row(lab,val){return '<div class="ys-row"><span class="ys-lab">'+lab+'</span><span class="ys-val">'+val+'</span></div>';}
+  function sec(t,inner){return '<div class="ys-sec"><div class="ys-sec-h">'+t+'</div>'+inner+'</div>';}
+  var html='';
+  // 一、命局概況
+  var zaotu=(monthGouWeight()===1); // 燥土脆金觸發：月令燥土＋日主金，月令生扶減半
+  html+=sec('一、命局概況',
+    row('日主','<b>'+dgan+'（'+dayEl+'）</b>')
+   +row('五行旺弱','<b>'+(WANG[wxWang]||'')+(wxMidLean?('<span style="color:'+(wxMidLean==='旺'?'#b00020':'#1e63c4')+'">略'+wxMidLean+'</span>'):'')+'</b>'+(wxSrcBook?'（依書比分 差 '+(bsc.d>0?'+':'')+bsc.d+'）':'（值 '+wxWang+(wxMidLean?'·被調整前偏'+wxMidLean:'')+'）')+'　日主'+campName)
+   +(bsc?row('<span style="color:#3a6b8a">書比分</span>','原形 <b>'+bsc.yuan[0]+':'+bsc.yuan[1]+'</b> → 變化 <b>'+bsc.bian[0]+':'+bsc.bian[1]+'</b>（被剋 ✓'+bsc.da+'／✗'+bsc.db+'，每邊最多扣2）'+(bsc.hui?' → 地支 <b>'+bsc.zhi[0]+':'+bsc.zhi[1]+'</b>（'+bsc.hui[0]+'會出'+bsc.hui[1]+' +1）':'')+' ⇒ 差 <b>'+(bsc.d>0?'+':'')+bsc.d+'</b>（'+(bsc.d===0?'不旺不弱':(Math.abs(bsc.d)===1?'稍':Math.abs(bsc.d)===3?'很':Math.abs(bsc.d)>=4?'非常':'')+(bsc.d>0?'旺':'弱'))+'）'+(wxSrcBook?'　<span style="font-size:11px;color:#0d7a86">（目前以此定旺弱）</span>':'　<span style="font-size:11px;color:#9a7b3a">（參考；目前用舊法）</span>')
+      +'<br><span style="font-size:11px;color:#9a7b3a">書55頁：八字各1（日主亦✓）、月支×2、羊刃+1；辰丑濕土幫木水、洩火，未戌燥土幫火，土金日主四庫皆✓；被剋每邊最多扣2；地支會合（一方／三合／半會／六合…）會出之五行那邊 +1</span>'):'')
+   +row('陰陽旺弱','<b>'+(WANG[yyWang]||'')+(yyMidLeanEl?('<span style="color:'+(yyMidLeanEl==='陰'?'#1e63c4':'#b00020')+'">略'+yyMidLeanEl+'</span>'):'')+'</b>（值 '+yyWang+(yyMidLeanEl?'·被調整前偏'+yyMidLeanEl:'')+'）　'+chartLeanTxt+(needYY?('　建議用神陰陽 <b>'+needYY+'</b>'+(extreme?'（很/非常，已排除陰陽不利之字）':(yyMidLeanEl?'（略向·調和）':''))):''))
+   +(zaotu?row('<span style="color:#c0392b">燥土脆金</span>','月令燥土（'+cv('mZ')+'）＋日主金（'+dgan+'）→ <b>月令生扶綠勾由 2 減為 1</b>（燥土脆金，不利於金）'):'')
+   +(function(){var RZ={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"},rz=RZ[dgan];if(!rz)return '';var hit=['y','m','d','h'].filter(function(p){return cv(p+'Z')===rz;}).map(function(p){return POS_LBL[p+'Z'];});return hit.length?row('<span style="color:#b00020">陽刃</span>','日主 '+dgan+' 陽刃在「'+rz+'」，見於 '+hit.join('、')+'　→ <b>原形、質量皆×2</b>'):'';})()
+   +(function(){var LU={"甲":"寅","乙":"卯","丙":"巳","丁":"午","戊":"巳","己":"午","庚":"申","辛":"酉","壬":"亥","癸":"子"},lz=LU[dgan];if(!lz)return '';var hit=['y','m','d','h'].filter(function(p){return cv(p+'Z')===lz;}).map(function(p){return POS_LBL[p+'Z'];});return row('<span style="color:#1f6b3a">祿</span>','日主 '+dgan+' 之祿在「'+lz+'」'+(hit.length?('，見於 <b>'+hit.join('、')+'</b>（支逢祿＝日主有根、幫身；比劫類，不在八格）'):'，命中未見'));})()
+   +row('獨（天干）','<span style="font-size:11px;color:#9a7b3a">圈＝與日主同陰陽○、勾＝生扶✓</span>　'+duLine(duDesc('G')))
+   +row('獨（地支）','<span style="font-size:11px;color:#9a7b3a">3:1 之孤字</span>　'+duLine(duDesc('Z'))));
+  // 一之二、氣勢格：專旺／棄命（順勢）判定
+  (function(){
+    function ck(ok,t){return (ok?'<span style="color:#0d7a86">✓</span> ':'<span style="color:#c0392b">✗</span> ')+t;}
+    var guanAlive=relCnt(['官殺'],true,true),shiMing=relCnt(['食傷'],true,false),kxhN=relCnt(['官殺','食傷','財'],false,false);
+    var kxhC=[KILLER[dayEl],SHENG[dayEl],KE[dayEl]].reduce(function(a,e){return a+data[e].ch;},0);
+    var yinAlive=relCnt(['印'],true,true),genZ=['yZ','mZ','dZ','hZ'].filter(function(p){return ZHI_EL[cv(p)]===dayEl;}).length,shzN=relCnt(['印','比劫','食傷'],false,false);
+    var GE={木:'曲直格',火:'炎上格',土:'稼穡格',金:'從革格',水:'潤下格'};
+    var zw='<div class="ys-li"><b>專旺</b>（日主自己旺成一股勢，書59頁三條件全成立；需五行旺弱值≤3，本盤 '+wxWang+'）：'
+      +ck(guanAlive===0,'無明的有力之剋（天干／地支本氣未被剋之官殺 '+guanAlive+' 個）')+'　'
+      +ck(shiMing===0,'無明的洩（天干／地支本氣食傷 '+shiMing+' 個）')+'　'
+      +ck(kxhN<3||kxhC<3,'明暗剋洩耗不滿三（共 '+kxhN+' 個；變化後合計 '+kxhC+'）')+'</div>';
+    var qm='<div class="ys-li"><b>棄命</b>（日主弱到沒有根，放棄自己、從別人的勢；需五行旺弱值≥5，本盤 '+wxWang+'）：'
+      +ck(yinAlive===0,'無明的有力之生（未被剋之印 '+yinAlive+' 個）')+'　'
+      +ck(genZ===0,'無明的根（地支本氣比劫 '+genZ+' 個）')+'　'
+      +ck(shzN<3,'明暗生助護不滿三（共 '+shzN+' 個）')+'</div>';
+    var res;
+    if(special&&special.kind==='專旺')res='<div class="ys-li" style="color:#0d7a86"><b>→ 成立：專旺（'+(GE[dayEl]||'')+'）＝順勢</b>：用神＝旺神本身 '+g(dayEl)+'（比劫）、喜神＝生旺神之印 '+g(GEN[dayEl])+'、要神＝順洩之食傷 '+g(SHENG[dayEl])+'（多在藏干或行運）；<b style="color:#c0392b">最忌官殺 '+g(KILLER[dayEl])+' 逆剋</b>（剋之最凶）。行順洩運得利，行生助運有名無利。此時「變化後最大先劃掉」不適用。</div>';
+    else if(special&&special.kind==='棄命')res='<div class="ys-li" style="color:#0d7a86"><b>→ 成立：棄命（從勢）＝順勢</b>：從剋洩耗三行——用神＝財 '+g(KE[dayEl])+'（中心）、喜神＝官殺 '+g(KILLER[dayEl])+'（尾）、要神＝食傷 '+g(SHENG[dayEl])+'（首）；<b style="color:#c0392b">最忌印、比劫 '+g(GEN[dayEl])+g(dayEl)+'</b>（逆勢扶身）。此時「變化後最大先劃掉」不適用。</div>';
+    else res='<div class="ys-li" style="color:#9a7b3a">→ 專旺、棄命皆不成立：照一般取用（調候 → 忌神解法 → 扶抑）。'+((wxWang<=1||wxWang>=7)?'<b>旺弱已達「'+(WANG[wxWang]||'')+'」，接近順勢（書56頁：差四以上「或順勢」、差五以上順勢），但氣勢條件未全成立，仍不順勢。</b>':'')+'</div>';
+    var intro='<div class="ys-li" style="font-size:11px;color:#9a7b3a">順勢＝勢太大、不能扶抑時，順著勢走而不硬剋（書：最忌逆勢，剋之最凶）。專旺順自己的勢；棄命順別人的勢。</div>';
+    html+=sec('一之二、氣勢格（專旺／棄命·順勢）',intro+zw+qm+res);
+  })();
+  // 二、用神切換
+  var pick=POS_ORDER.filter(function(p){return p!=='dG'&&posInfo[p];}).map(function(p){var pi=posInfo[p],cand=isCandPos(p),pol=charPolarity(pi.ch),bad=(extreme&&needYY&&pol&&pol!==needYY);
+    return '<button type="button" class="ys-pick el-'+EL_ID2[pi.el]+(yong===p?' on':'')+(cand?'':' noncand')+'" onclick="setYong(\''+p+'\')" title="'+POS_LBL[p]+'·'+pol+pi.el+(cand?(bad?' · 候選但陰陽不利':' · 合格候選'):' · 非候選（強制指定）')+'">'+POS_LBL[p].charAt(1)+pi.ch+'<sub style="font-size:9px">'+pol+'</sub></button>';
+  }).join('');
+  html+=sec('二、用神切換（點字指定；自動＝程式推算）',
+    '<div class="ys-val" style="line-height:2.2"><button type="button" class="ys-pick'+(!manualActive?' on':'')+'" onclick="setYong(\'\')">自動</button>'+pick+'</div>');
+  // 三、五神與關鍵字
+  var s3=(yongMode==='book'?row('<span class="ys-k" style="background:#8a3a5b">書模式</span>','<b style="color:#8a3a5b">流雲書邏輯</b>'+(bookSel?('：'+bookSel.note+(bookSel.season?('·'+bookSel.season+'月'):'')+'　三小：'+(isStrong?'身旺 剋→洩→耗':'身弱 生→助→護')+'　喜／要依書56頁分級（書氣勢格局時沿用 相生流通／成剋關係）'):'')):'')
+    +row('<span class="ys-k" style="background:#3a6b8a">取用步驟</span>','<b>'+(manualActive?'手動指定':(yongStep||'—'))+'</b>'
+      +'<br><span style="font-size:11px;color:#9a7b3a">取用順序：'+(yongMode==='book'?'專旺／棄命 → 調候 → 交戰通關 → 扶抑':'專旺／棄命 → 調候（水火優先）→ 忌神解法（先直接、再間接：剋／洩／耗，含交戰通關、陰陽）→ 扶抑')+'（扶抑：天干→地支→藏干〔月令藏干優先〕；旺先剋後洩、弱先生後護）</span>'
+      +(jiTable.length?('<br>忌神解法（變化後≥3、質量≥1 不考慮）：'+jiTable.map(function(r){return r.kind+'忌神 '+g(r.ji)+'：'+r.items.map(function(it){return it.how+gz(it.t)+(it.bad?'<span style="color:#c0392b">✗'+it.bad+'</span>':'<span style="color:#0d7a86">✓</span>');}).join(' ');}).join('<br>　')):'')
+      +'<br>旺弱分級（第13頁）：<b>'+lvlName+'</b>'+(spNote?('　特例：<b style="color:#b00020">'+spNote+'</b>'):'')+(shaoRuoNoZhu?'　特例：<b style="color:#b00020">稍弱不需助</b>':'')
+      +(zhanTried.length?('<br>交戰審查（剋者強→通關；被剋者強→扶弱）：'+zhanTried.map(function(x){return x.pair+'→'+gz(x.t)+(x.bad?'<span style="color:#c0392b">✗'+x.bad+'</span>':'<span style="color:#0d7a86">✓</span>');}).join('　')):'')
+      +(swapNote?('<br><b style="color:#8a3a5b">'+swapNote+'</b>'):''))
+    +row('<span class="ys-k ys-yongk">用神</span>', yongEl?('<b style="font-size:15px">'+g(yongEl)+'</b>（'+relOfDay(dayEl,yongEl)+'）<span style="font-size:11px;color:#9a7b3a">元素</span>'+(yong?('　代表字 <b>'+giYong()+'</b>（'+yongPol+'）<span style="font-size:11px;color:#9a7b3a">輔</span>'):((yongEl===dayEl&&data[dayEl].yuan>0)?'　代表字 <b>日干'+dgan+'</b>（日主本身·比劫）':'　<span style="color:#0d7a86;font-weight:bold">無中生有</span>（命中無此五行，力量最強·待運補）'))+(yongThreshWaived?' · <span style="color:#c0392b">門檻外·命局所需</span>':'')+(yong?(yongHidden?' · <span style="color:#0d7a86">字僅見於藏干</span>':(manualActive?' · <span style="color:var(--accent)">手動指定</span>':' · 自動')):' · 自動')):('<span style="color:var(--gold)">無合格好神用神</span>（陣營五行皆遭排除，幾乎無選擇之勢）'+(needYY?('　→ <b style="color:#1e63c4">用'+needYY+'最好</b>（'+chartLeanTxt+'）'+(yinOrder.length?('；依日主'+dgan+'之干性，順序 '+yinOrder.map(function(e){return gz(e);}).join(' ＞ ')+(GANXING[dgan]&&GANXING[dgan].length?('（'+dgan+'喜'+GANXING[dgan].join('')+'）'):'')):'')):'')));
+  if(keyPos&&keyEls.length)s3+=row('<span class="ys-k" style="background:#8a6d3b">關鍵字</span>', '<b>'+gi(keyPos)+'</b>　含好神 '+keyEls.length+' 個：'+keyEls.map(function(e){return g(e)+'〔'+goodRole[e]+'〕';}).join('、')+(keyPos===yong?'　<span style="color:var(--gold)">＝用神字（一字多神）</span>':''));
+  var bookOldXY=(yongMode==='book'&&bookQishi&&!special);
+  s3+=row('<span class="ys-k ys-xik">喜神</span>', listEls(xiEls)+'　<span style="color:#9a7b3a;font-size:11px">'+(bookOldXY?'書·相生流通（洩用／生用）':(xiRule||'生用神／剋忌神'))+'</span>');
+  s3+=row('<span class="ys-k ys-yaok">要神</span>', g(yao)+(yao?('　<span style="font-size:11px;color:#9a7b3a">'+(bookOldXY?'書·與用神成剋關係':(yaoDone?(yaoRule+'；原形 '+yaoYuan):((yaoRule?yaoRule+'；':'')+'原形 '+yaoYuan+'；非忌神、非生官殺者')))+'</span>'):(yaoRule?'　<span style="font-size:11px;color:#9a7b3a">'+yaoRule+'</span>':'')));
+  s3+=row('<span class="ys-k ys-miaok">妙神</span>', miaoEls.length?miaoEls.map(function(e){return g(e)+'（'+miao[e]+'）';}).join('、'):'—');
+  s3+=row('比重', '用神 <b>60↑</b>　＞　喜神 <b>20</b>　＞　要神 <b>10</b>　＞　妙神 <b>10</b>　<span style="font-size:11px;color:#9a7b3a">（要神比妙神重要·比重較高；力量 陰陽＞五行。神多不一定好——<b>有用途、幫得上忙才重要</b>）</span>');
+  html+=sec('三、五神與關鍵字（用神＝元素為主·字為輔；關鍵字＝字；喜/要/妙＝元素）',s3);
+  // 四之前：五行解題表（每個元素各解決了什麼問題）
+  (function(){
+    var tz=splitTu(true); // 解題表：土＝大類（含天干戊己）；燥土／濕土＝地支系列
+    function numT(t){return t==='燥土'?tz['燥']:(t==='濕土'?tz['濕']:data[t]);}
+    function OK(t){return '<span style="color:#0d7a86">✓'+t+'</span>';}
+    function NG(t){return '<span style="color:#c0392b">✗'+t+'</span>';}
+    function hs(t,ji){var b=elBase(t);if(b===ji)return '';
+      if(KILLER[ji]===b&&!(noKeShui(t)&&ji==='水'))return '剋';if(SHENG[ji]===b)return '洩';if(KE[ji]===b)return '耗';return '';}
+    function jiCell(t,list){var b=elBase(t),out=[];if(!list.length)return '—';
+      if(list.indexOf(b)>=0)return NG('本身為忌');
+      list.forEach(function(j){var h=hs(t,j);if(h)out.push(OK(h+j));else if(shengs(t,j))out.push(NG('生'+j));else if(cuiJin(t,j))out.push('<span style="color:#9a7b3a">脆金（不生金）</span>');});
+      return out.length?out.join(' '):'—';}
+    var indOnly=indirectPair.filter(function(e){return direct.indexOf(e)<0;});
+    // 交戰
+    function zhanCell(t){var b=elBase(t),out=[];if(!zhanPairs.length)return '—';
+      zhanPairs.forEach(function(z){var A=z.aggr,B=z.victim,bA=elBase(A),bB=elBase(B),aS=elNum(A).ch>=elNum(B).ch,sB=aS?bA:bB,wB=aS?bB:bA;
+        if(b===bA||b===bB){out.push((b===sB)?NG('強方'):'弱方');return;}
+        var tong=aS?SHENG[bA]:GEN[bA];
+        if(b===tong){var bad=vetTong(t)||helpsMax(t);
+          var lb=aS?('通關'+A.charAt(0)+B.charAt(0)):('扶弱'+bA+'（'+bB+'剋它而耗）');
+          out.push(bad?NG(lb+'但'+bad):OK(lb));}
+        else if(!aS&&b===SHENG[bA])out.push(NG('生強'+bB+'、洩弱'+bA+'（不通關）'));
+        else if(b===KILLER[sB])out.push(OK('制強'+sB));
+        else if(shengs(t,sB))out.push(NG('助強'+sB));else if(cuiJin(t,sB))out.push('<span style="color:#9a7b3a">脆金（不助強金）</span>');});
+      out=out.filter(function(v,i,a){return a.indexOf(v)===i;});
+      return out.length?out.join(' '):'—';}
+    // 形象
+    var guanE=KILLER[dayEl],keN=resolveKe().edges.length,xx=(data[guanE].yuan===0&&keN<3);
+    var seq=[GEN[dayEl],dayEl,SHENG[dayEl],KE[dayEl]],sv=seq.map(function(e){return data[e].yuan;}),zhu=seq[sv.indexOf(Math.min.apply(null,sv))];
+    function xxCell(t){var b=elBase(t);if(!xx)return '—';
+      if(b===zhu)return OK('形象主（最小）');if(b===KE[dayEl])return OK('形象之末（重要）');if(seq.indexOf(b)>=0)return '形象鏈';return '—';}
+    // 調候
+    function thCell(t){var b=elBase(t);if(!tiao)return '—';
+      if(b===tiao.need)return tiao.t===t?OK('調候（'+tiao.season+'取'+tiao.need+'）'):('<span style="color:#9a7b3a">'+tiao.season+'需'+tiao.need+'·'+(tiao.why.indexOf('不需')>=0?'不需調候':(tiao.why.indexOf('紅線')>=0?'過不了用神紅線':'未成立'))+'</span>');
+      if(tiao.t===t)return OK('暫代調候（'+tiao.season+'）');
+      if(tiao.season==='夏'&&b==='火'||tiao.season==='冬'&&t==='濕土'||tiao.season==='冬'&&b==='水')return NG(tiao.season==='夏'?'加燥熱':'加寒濕');
+      return '—';}
+    // 陰陽
+    function yyCell(t){if(!needYY)return '—';var y=tokYY(t);if(!y)return '—';return y===needYY?OK('補'+needYY):NG('加重'+chartLean);}
+    // 旺弱
+    function wrCell(t){var r=relOfDay(dayEl,elBase(t));
+      var M=isStrong?{官殺:OK('剋'),食傷:OK('洩'),財:OK('耗'),印:NG('生（助旺）'),比劫:NG('助（助旺）')}:{印:OK('生'),比劫:OK('助'),食傷:OK('護'),官殺:NG('剋（更弱）'),財:NG('耗（更弱）')};
+      return M[r]||'—';}
+    // 干性
+    function gxCell(t){var b=elBase(t);if(t==='燥土'||t==='濕土')return '—';var gs=(GANXING[dgan]||[]).filter(function(g0){return GAN_EL[g0]===b;});return gs.length?OK(dgan+'喜'+gs.join('')):'—';}
+    // 大小
+    var yv=EL_LIST.map(function(e){return data[e].yuan;}),mxV=Math.max.apply(null,yv),pres=yv.filter(function(v){return v>0;}),mnV=pres.length?Math.min.apply(null,pres):0;
+    var mxEls=EL_LIST.filter(function(e){return data[e].yuan===mxV&&mxV>0;}),mnEls=EL_LIST.filter(function(e){return data[e].yuan===mnV&&mnV>0;});
+    function dxCell(t){var b=elBase(t),v=data[b].yuan,n=numT(t);var s=(t==='燥土'||t==='濕土')?('地支原形'+n.yuan+'（土合計'+v+'）'):('原形'+v);s+='／變化後'+n.ch;
+      if(n.yuan===0)return (t==='燥土'||t==='濕土')?'地支無'+t:'原形0（命中無）';if(t==='燥土'||t==='濕土')return s;if(v===mxV)return NG(s+'＝最大'+mxV+'（多為忌）');if(v===mnV)return OK(s+'＝最小'+mnV+'（宜為要）');return s;}
+    // 變化後最大元素 及其 生／助／護
+    var chMax=Math.max.apply(null,EL_LIST.map(function(e){return data[e].ch;})),chMaxEls=EL_LIST.filter(function(e){return data[e].ch===chMax&&chMax>0;});
+    function mxCell(t){var b=elBase(t),out=[];
+      chMaxEls.forEach(function(m){
+        if(b===m)out.push(special?'<span style="color:#0d7a86">最大本身·'+special.kind+'順勢例外</span>':((chMax<=3&&chMaxEls.length>1)?'<span style="color:#9a7b3a">並列最大（≤3，不劃掉）</span>':NG('最大本身·先劃掉')));
+        else if(shengs(t,m))out.push(NG('生'+m));else if(cuiJin(t,m))out.push('<span style="color:#9a7b3a">脆金（不生金）</span>');
+        else if(KILLER[KILLER[m]]===b)out.push('<span style="color:#9a7b3a">護'+m+'（亦洩'+m+'）</span>');});
+      return out.length?out.join(' '):'—';}
+    // 干支（3:1 之獨、天地各一）
+    var duG=duDesc('G'),duZ=duDesc('Z');
+    function gzCell(t){var b=elBase(t),out=[];
+      var sub=(t==='燥土'||t==='濕土');
+      if(!sub)duG.forEach(function(e){if(GAN_EL[e.x.ch]===b)out.push(OK('天干獨'+e.x.ch));});
+      if(b!=='土'||sub)duZ.forEach(function(e){if(ZHI_EL[e.x.ch]===b&&(!sub||(tuType(e.x.ch)==='燥')===(t==='燥土')))out.push(OK('地支獨'+e.x.ch));});
+      var inG=['yG','mG','hG'].some(function(p){return GAN_EL[cv(p)]===b;}),
+          inZ=['yZ','mZ','dZ','hZ'].some(function(p){var c=cv(p);return ZHI_EL[c]===b&&(!sub||(tuType(c)==='燥')===(t==='燥土'));});
+      if(!sub&&inG&&inZ)out.push('天地各一');
+      return out.length?out.join(' '):'—';}
+    function hvCell(t){var b=elBase(t),out=[];if(!heavyEls.length)return '—';
+      heavyEls.forEach(function(h){if(b===h)out.push(NG('本身質量'+data[h].ma));
+        else if(shengs(t,h))out.push(NG('生'+h));
+        else if(KILLER[h]===b&&!(h==='水'&&noKeShui(t)))out.push(OK('剋'+h));
+        else if(SHENG[h]===b)out.push(OK('洩'+h));
+        else if(cuiJin(t,h))out.push('<span style="color:#9a7b3a">脆金（不生金）</span>');});
+      return out.length?out.join(' '):'—';}
+    function qsCell(t){if(!special)return '—';var r=relOfDay(dayEl,elBase(t));
+      var M=(special.kind==='專旺')?{比劫:OK('順勢用（旺神）'),印:OK('喜（生旺神）'),食傷:OK('要（順洩）'),官殺:NG('逆剋最凶'),財:'—'}:{財:OK('從勢中心（用）'),官殺:OK('喜（尾）'),食傷:OK('要（首）'),印:NG('逆勢扶身'),比劫:NG('逆勢扶身')};
+      return M[r]||'—';}
+    var COLS=[['氣勢格<br><span style="font-weight:normal;font-size:10px">（'+(special?special.kind+'·順勢':'不成立')+'）</span>',qsCell],['質量≥2.3<br><span style="font-weight:normal;font-size:10px">（'+(heavyEls.length?heavyEls.map(function(h){return h+data[h].ma;}).join('、'):'無')+'）</span>',hvCell],['變化後最大<br><span style="font-weight:normal;font-size:10px">（'+chMaxEls.map(function(m){return m+chMax;}).join('、')+'）</span>',mxCell],['直接忌神',function(t){return jiCell(t,direct);}],['間接忌神',function(t){return jiCell(t,indOnly);}],['交戰',zhanCell],['形象',xxCell],['調候',thCell],['陰陽',yyCell],['旺弱',wrCell],['干性',gxCell],['大小',dxCell],['干支',gzCell]];
+    var head='<tr><th>五行</th>'+COLS.map(function(c){return '<th>'+c[0]+'</th>';}).join('')+'<th>✓數</th></tr>';
+    var yRow=(yongEl==='土')?((yongCand==='燥土'||yongCand==='濕土')?yongCand:'土'):yongEl;
+    var body=['木','火','土','燥土','濕土','金','水'].filter(function(t){return !((t==='燥土'&&!tz['燥'].yuan)||(t==='濕土'&&!tz['濕'].yuan));}).map(function(t){var b=elBase(t),cells=COLS.map(function(c){return c[1](t);});
+      var nOK=cells.join('').split('✓').length-1,isY=(yRow===t),role=(b==='土')?(t===yRow&&goodRole[b]==='用神'?'用神':(t==='土'&&goodRole[b]&&goodRole[b]!=='用神'?goodRole[b]:'')):(goodRole[b]||'');
+      var nt=numT(t),ch0=(nt.yuan>0&&nt.ch===0);
+      return '<tr'+(isY?' class="ys-yong"':'')+'><td style="white-space:nowrap"><b class="el-'+EL_ID2[b]+'">'+t+'</b>'+(t==='土'?'<br><span style="font-size:10px;color:#9a7b3a">大類·含天干戊己</span>':((t==='燥土'||t==='濕土')?'<br><span style="font-size:10px;color:#9a7b3a">地支'+(t==='燥土'?'未戌':'辰丑')+'系列</span>':''))+(role?'<br><span style="font-size:10px;color:#8a3a5b">'+role+'</span>':'')+(ch0?'<br><span style="font-size:10px;color:#c0392b">變化後0·不宜用神<br>（可喜用互調）</span>':'')+'</td>'
+        +cells.map(function(c){return '<td style="font-size:11px">'+c+'</td>';}).join('')+'<td><b>'+nOK+'</b></td></tr>';}).join('');
+    var top='<div class="ys-li"><b>變化後最大元素</b>：'+(chMaxEls.length?chMaxEls.map(function(m){return g(m)+'（變化後 '+chMax+'）→ 生：'+g(GEN[m])+'、助：'+g(m)+'、護：'+g(KILLER[KILLER[m]])+'<span style="font-size:11px;color:#9a7b3a">（護'+m+'者即洩'+m+'者）</span>';}).join('；'):'—')
+      +(function(){var jl=[];direct.forEach(function(j){jl.push(['直接忌神',j]);});indirectPair.filter(function(e){return direct.indexOf(e)<0;}).forEach(function(j){jl.push(['間接忌神',j]);});
+          if(!jl.length)return '<br><b>忌神</b>：無直接、間接忌神';
+          function nm(e,extra){return g(e)+'<span style="font-size:11px;color:#9a7b3a">（原形'+data[e].yuan+'·變化後'+data[e].ch+(extra||'')+'）</span>';}
+          return jl.map(function(x){var j=x[1];
+            return '<br><b>'+x[0]+' '+g(j)+'</b>（原形 '+data[j].yuan+'）→ 讓它變弱：剋＝'+nm(KILLER[j],j==='水'?'；限燥土，濕土不剋水':'')+'、洩＝'+nm(SHENG[j],j==='火'?'；濕土洩火最佳':'')+'、耗＝'+nm(KE[j]);}).join('');})()
+      +'<br><b style="color:#b00020">質量≥2.3（不可再增長）</b>：'+(heavyEls.length?heavyEls.map(function(h){return g(h)+'（質量 '+data[h].ma+'）→ 不取生它、助它者；宜強化 剋＝'+g(KILLER[h])+(h==='水'?'<span style="font-size:11px;color:#9a7b3a">（限非濕土）</span>':'')+'、洩＝'+g(SHENG[h]);}).join('；'):'無')
+      +'<br><b>大小（依原形，原形0不計）</b>：最大 '+mxEls.map(function(e){return g(e)+' '+mxV;}).join('、')+'；最小 '+mnEls.map(function(e){return g(e)+' '+mnV;}).join('、')
+      +'<br><b style="color:#c0392b">變化後＝0 的元素不適合當用神</b>（本有今無），但若已取為用神，可<b>喜用互調</b>（喜神升為用神）。'+(function(){var z=EL_LIST.filter(function(e){return data[e].yuan>0&&data[e].ch===0;});return z.length?'　本盤：'+z.map(g).join('、')+' 變化後＝0':'';})()+'</div>';
+    var note='<div class="ys-li" style="font-size:11px;color:#9a7b3a">變化後最大：用神先劃掉此元素（例外：專旺／棄命順勢、最大值≤3且並列）；質量≥2.3：元素不可再增長，生它、助它者 ✗，剋它、洩它者 ✓（用神與喜神皆避開生它者，忌神解法中剋／洩它者加分）；變化後最大：生它、助它（本身）✗（燥土脆金，不算生金；濕土才生金），護它者在五行循環上即洩它者，故不打✗；直接／間接忌神：能剋、洩、耗它者 ✓，會生它者 ✗；交戰：剋者強取通關（洩強生弱）、被剋者強取扶弱（生弱方，強方剋它而耗）✓；助強 ✗。例：火金交戰金強火弱，土會生強金、洩弱火，不通關，改由木扶火；形象：'+(xx?'具形象':'無形象（有剋我或剋≥3）')+'；調候：'+(tiao?tiao.season+'生需'+tiao.need:'非夏冬月')+'；陰陽：'+(needYY?('命局'+chartLean+'，宜'+needYY):'中和')+'；旺弱：'+(isStrong?'身旺宜剋洩耗':'身弱宜生助護')+'；干性：'+dgan+'喜'+((GANXING[dgan]||[]).join('')||'—')+'；大小：最大多為忌、最小宜為要；干支：天干／地支 3:1 之獨、天地各一；土先算一整格（土＝大類，含天干戊己、藏干）；地支有未戌／辰丑時才另列燥土／濕土（數字只算地支本氣），命中沒有就不列。<b>✓數只是解題數，用神仍依取用順序（專旺／棄命 → 調候 → 忌神解法 → 扶抑）決定。</b></div>';
+    html+=sec('四、五行解題表（每個元素各解決了什麼問題）',top+'<div style="overflow-x:auto"><table class="ys-tab" style="min-width:960px">'+head+body+'</table></div>'+note);
+  })();
+  // 四、用神總評
+  if(yong){
+    var ye=yongEl,ych=yongGan,solves=[];
+    if(needYY&&charPolarity(ych)===needYY)solves.push('<b>陰陽</b>　'+giYong()+' 為'+needYY+'，調和'+chartLeanTxt);
+    zhanPairs.forEach(function(z){
+      if(ye===z.tong)solves.push('<b>交戰</b>　通關 '+gz(z.els[0])+gz(z.els[1])+'（'+z.aggr+'生'+ye+'、'+ye+'生'+z.victim+'）');
+      else if(ye===z.zhi&&!(ye==='土'&&z.aggr==='水'&&tuType(ych)!=='燥'))solves.push('<b>交戰</b>　制 '+gz(z.els[0])+gz(z.els[1])+'（'+ye+'剋'+z.aggr+'）');
+    });
+    var jiAll=direct.concat(indirectPair).filter(function(v,i,a){return a.indexOf(v)===i&&v!==ye;});
+    jiAll.forEach(function(ji){
+      if(SHENG[ji]===ye)solves.push('<b>忌神</b>　洩'+g(ji)+'（'+ji+'生'+ye+'）');
+      else if(KE[ye]===ji)solves.push('<b>忌神</b>　剋'+g(ji));
+    });
+    if(tuType(ych)==='濕'){
+      if(data['火'].yuan>=3)solves.push('<b>濕土</b>　滅火（洩火、火原形 '+data['火'].yuan+'）');
+      solves.push('<b>濕土</b>　幫水、生金');
+      if(ych==='丑'&&direct.indexOf('金')>=0)solves.push('<b>水庫</b>　丑蓄水助水 → 水洩金（間接解金忌）');
+    }
+    var cY=solves.some(function(s){return s.indexOf('陰陽')>=0;}),cZ=solves.some(function(s){return s.indexOf('交戰')>=0;}),cJ=solves.some(function(s){return /忌神|水庫|滅火/.test(s);});
+    var s4=(solves.length?solves.map(function(s){return '<div class="ys-li">• '+s+'</div>';}).join(''):'<div class="ys-li">（無可自動歸納之解法）</div>');
+    if(cY&&cZ&&cJ)s4+='<div class="ys-li" style="margin-top:5px;color:var(--gold);font-weight:bold">∴ '+giYong()+' 一字同時解決陰陽、五行、交戰與忌神，為通盤解決方案。</div>';
+    html+=sec('五、用神總評（為何取 '+giYong()+'）',s4);
+  }
+  // 五、忌神與交戰
+  var pairCamp=indirectPair.length?(shengFu[indirectPair[0]]?'皆生扶✓':'皆非生扶✗'):'';
+  var pairSum=indirectPair.length?indirectPair.reduce(function(s,e){return s+data[e].yuan;},0):0;
+  var levels=EL_LIST.filter(function(e){return data[e].yuan>=3;}).sort(function(a,b){return data[b].yuan-data[a].yuan;});
+  var s5=row('直接忌神','<span style="font-size:11px;color:#9a7b3a">原形≥5</span>　'+(direct.length?direct.map(function(j){return g(j)+'（'+kongzhi(j)+'）';}).join('　｜　'):'—'))
+    +row('間接忌神','<span style="font-size:11px;color:#9a7b3a">同陣營兩旺相加</span>　'+(indirectPair.length?(indirectPair.map(g).join('＋')+'（'+pairCamp+'，原形 '+indirectPair.map(function(e){return data[e].yuan;}).join('＋')+'＝'+Math.round(pairSum*10)/10+'；制化 '+indirectPair.map(function(j){return g(j)+' '+kongzhi(j);}).join('、')+'）'):'—'))
+    +row('真忌神','<span style="font-size:11px;color:#9a7b3a">五神(用/喜/要/妙·尤重前三)在命中且真的被剋，剋它者才算</span>　'+(trueJi.length?listEls(trueJi):(yongEl?(yong?'無（五神未被剋）':'無（用神無中生有、命中無字，無從被剋）'):'（俟用神定）')))
+    +row('數字分級','<b style="color:#c0392b">忌神看原形</b>　'+(levels.length?levels.map(function(e){return g(e)+'〔'+jiLevel(data[e].yuan)+' '+data[e].yuan+'〕';}).join('、'):'—')+'　<span style="font-size:11px;color:#9a7b3a">（3閒神／4閒忌之神／<b>≥5 幾乎為直接忌神</b>）</span>'
+      +'<br><b style="color:#0d7a86">用神看變化後</b>　'+(function(){var arr=EL_LIST.filter(function(e){return data[e].ch>0;}).sort(function(a,b){return data[b].ch-data[a].ch;});return arr.length?arr.map(function(e){var ch=data[e].ch,ma=data[e].ma,tag=(ch>=3)?'<span style="color:#c0392b">≥3·用神不考慮</span>':(ma>=1?'<span style="color:#c0392b">質量≥1·用神不可</span>':'<span style="color:#0d7a86">可為用神</span>')+(ch<=3?'（亦入好神）':'');return g(e)+'〔變化後 '+ch+'·'+tag+'〕';}).join('、'):'—';})()+'　<span style="font-size:11px;color:#9a7b3a">（用神門檻：變化後<3 且 質量<1；喜/要/妙 好神門檻：≤3 且 ≤1）</span>')
+    +row('交戰','<span style="font-size:11px;color:#9a7b3a">雙方原形≥3且相剋</span>　'+(zhan?zhanPairs.map(function(z){return gz(z.els[0])+gz(z.els[1])+'<b style="color:#c0392b">交戰</b>（'+z.aggr+'剋'+z.victim+'）→ 通關 '+mkG2(z.tong)+'、制'+z.aggr+' '+mkG2(z.zhi);}).join('<br>'):'無'));
+  html+=sec('六、忌神與交戰（原則一）',s5);
+  // 六、濕土分析／水庫
+  var hasWet=POS_ORDER.some(function(p){return posInfo[p]&&(posInfo[p].ch==='辰'||posInfo[p].ch==='丑');});
+  var fireKeMe=(KILLER[dayEl]==='火'),fireNum=data['火'].yuan;
+  var wetNote='<div class="ys-li">性能：<b>生金、滅火（洩火）、幫水、培木</b></div>';
+  if(fireNum>=3&&fireKeMe)wetNote+='<div class="ys-li"><b style="color:#c0392b">火原形 '+fireNum+'（'+jiLevel(fireNum)+'）且剋日主</b> → '+(hasWet?'已有濕土（辰／丑）可滅火＋幫水＋生金，制化有力':'命中無濕土地支（辰／丑），濕土之利須待大運／流年補')+'</div>';
+  var hasChou=POS_ORDER.some(function(p){return posInfo[p]&&posInfo[p].ch==='丑';});
+  if(hasChou)wetNote+='<div class="ys-li"><b style="color:#0d7a86">丑＝水庫</b>（藏癸水），蓄水助水（水變化後 '+data['水'].ch+'）</div>';
+  html+=sec('七、濕土分析／水庫',wetNote);
+  // 七、五行明細
+  html+=sec('八、五行明細（土先一整格；地支有未戌／辰丑才列燥土／濕土）','<table class="ys-tab"><tr><th>五行</th><th>十神</th><th>原形</th><th>變化後</th><th>質量</th><th>陰陽</th><th>候選／獨★</th></tr>'+rows+'</table>');
+  // 八、形象（原則三）：①無剋我(官殺)為首要 ②剋≥3則無形象 ③四屬性順生、末為重要元素(財) ④原形須有順序、最小為主
+  (function(){
+    var guanE=KILLER[dayEl];               // 剋我＝官殺
+    var keEdges=resolveKe().edges.length;  // 命中有效剋數
+    var seq=[GEN[dayEl],dayEl,SHENG[dayEl],KE[dayEl]]; // 生序：印→比劫→食傷→財
+    var s='';
+    if(data[guanE].yuan>0){s='<div class="ys-li">✗ <b>無形象</b>：命中有「剋我」（官殺 '+g(guanE)+'，原形 '+data[guanE].yuan+'）→ 首要條件不成立。</div>';}
+    else if(keEdges>=3){s='<div class="ys-li">✗ <b>無形象</b>：命中剋 '+keEdges+' 個（≥3），剋過多、形象破。</div>';}
+    else{
+      var vals=seq.map(function(e){return data[e].yuan;});
+      var allPresent=seq.every(function(e){return data[e].yuan>0;});
+      var important=KE[dayEl];             // 順序之末＝財
+      var minV=Math.min.apply(null,vals),zhu=seq[vals.indexOf(minV)];
+      var ordered=true;for(var i=1;i<seq.length;i++){if(data[seq[i]].yuan<data[seq[i-1]].yuan){ordered=false;break;}}
+      s='<div class="ys-li"><b style="color:#0d7a86">具形象</b>：無剋我、命中剋 '+keEdges+' 個（&lt;3）。</div>'
+       +'<div class="ys-li">四屬性順生（印→比劫→食傷→財）：'+seq.map(function(e){return g(e)+' '+data[e].yuan;}).join(' → ')+(allPresent?'':'　<span style="color:#c0392b">※ 有屬性原形＝0 → 斷序</span>')+'</div>'
+       +'<div class="ys-li">重要元素（順序之末）：<b>'+g(important)+'</b>（財）</div>'
+       +'<div class="ys-li">主（原形最小）：<b>'+g(zhu)+'</b>（原形 '+minV+'）　'+(ordered?'原形沿生鏈遞增，<b style="color:#0d7a86">順</b>':'<span style="color:#c0392b">原形非遞增，序未全順</span>')+'</div>';
+    }
+    html+=sec('九、形象（原則三）',s);
+  })();
+  box.innerHTML=html;
+  // 匯出五神（供流年／大運與本命相沖之吉凶判斷）
+  (function(){var R={};
+    direct.forEach(function(e){R[e]='忌神';});indirectPair.forEach(function(e){if(!R[e])R[e]='間接忌神';});(trueJi||[]).forEach(function(e){if(!R[e])R[e]='真忌神';});
+    miaoEls.forEach(function(e){R[e]='妙神';});if(yao)R[yao]='要神';xiEls.forEach(function(e){R[e]='喜神';});if(yongEl)R[yongEl]='用神';
+    window.__wushen=R;})();
+  if(typeof fillLiunian==='function'&&!window.__inFillLn){window.__inFillLn=true;try{fillLiunian();}finally{window.__inFillLn=false;}}
+  // 右欄速覽
+  var cs=document.getElementById('chartSummary');
+  if(cs){var du2=duInfoAll();
+    function dseg(a){return a.length?a.map(function(e){return e.lbl+e.ch+'（'+e.r.join('、')+'）';}).join('、'):'無';}
+    var yongTxt=yong?(g(yongEl)+'·'+giYong()):(yinOrder.length?('用<b>'+needYY+'</b>：'+yinOrder.map(gz).join('＞')):(yongEl?g(yongEl):'—'));
+    cs.innerHTML='日主 <b>'+dgan+'（'+dayEl+'）</b>'+(monthGouWeight()===1?'　<span style="color:#c0392b;font-size:11px">燥土脆金</span>':'')+'<br>'
+     +'五行旺弱 <b>'+(WANG[wxWang]||'')+'</b>（值 '+wxWang+'）　陰陽 <b>'+(WANG[yyWang]||'')+'</b>（值 '+yyWang+'）'+(needYY?('·宜'+needYY):'')+'<br>'
+     +'用神 '+yongTxt+'　喜神 '+listEls(xiEls)+'<br>'
+     +'要神 '+g(yao)+'　妙神 '+(miaoEls.length?miaoEls.map(g).join('、'):'—')+(keyPos&&keyEls.length?('　關鍵字 <b>'+gi(keyPos)+'</b>'):'')+'<br>'
+     +'<span style="font-size:11px;color:#9a7b3a">獨</span> 干：'+dseg(du2.G)+'｜支：'+dseg(du2.Z);
+  }
+}
+
+// 旺弱對映文字
+var WANG={8:'弱到極致',7:'非常弱',6:'很弱',5:'弱',4:'正常',3:'旺',2:'很旺',1:'非常旺',0:'旺到極致'};
+// 剋的解算（溯源判定，與順序無關）：
+// 相鄰天干/相鄰地支/同柱縱向皆可相剋；日主(日干)不剋人；
+// 「被剋者不能再剋別人」＝只有最終未被剋的來源，其剋才算數（A剋B、B剋C 時 B 被剋則 B 不剋 C）。
+function resolveKe(){
+  function el(id){return elOf(id,(document.getElementById(id).value||'').trim());}
+  var pairs=[['yG','mG'],['mG','dG'],['dG','hG'],['yZ','mZ'],['mZ','dZ'],['dZ','hZ'],['yG','yZ'],['mG','mZ'],['dG','dZ'],['hG','hZ']];
+  var alledges=[];
+  pairs.forEach(function(pr){
+    var ea=el(pr[0]),eb=el(pr[1]);if(!ea||!eb)return;
+    var src,tgt;
+    if(KE[ea]===eb){src=pr[0];tgt=pr[1];}else if(KE[eb]===ea){src=pr[1];tgt=pr[0];}else return;
+    if(src==='dG')return;              // 日主(日干)不剋人；日支可正常剋
+    // 濕土（辰、丑）不剋水：濕土潤澤，生金、幫水、培木、洩火，不去剋水（土僅剋水，故辰丑不發剋）
+    if(src.charAt(1)==='Z'){var sc=(document.getElementById(src).value||'').trim();if(sc==='辰'||sc==='丑')return;}
+    // 目前以「被剋」為主要設計：合神彼此相剋一律照剋、都算被扣掉（不做合化解）；合的圖示仍照常顯示
+    alledges.push({src:src,tgt:tgt,dissolved:false});
+  });
+  var nodes=['yG','mG','dG','hG','yZ','mZ','dZ','hZ'];
+  var attackers={};nodes.forEach(function(n){attackers[n]=[];});
+  alledges.forEach(function(e){if(!e.dissolved)attackers[e.tgt].push(e.src);}); // 化解之內剋不參與生殺
+  // 溯源：無人剋者為「存活」；被存活者所剋為「死(被剋)」；攻擊者全死則自身存活
+  var status={},progress=true,guard=0;
+  while(progress&&guard++<20){
+    progress=false;
+    nodes.forEach(function(n){
+      if(status[n])return;
+      var att=attackers[n];
+      if(att.length===0){status[n]='alive';progress=true;return;}
+      if(att.some(function(a){return status[a]==='alive';})){status[n]='dead';progress=true;}
+      else if(att.every(function(a){return status[a]==='dead';})){status[n]='alive';progress=true;}
+    });
+  }
+  var killed={};
+  nodes.forEach(function(n){if(status[n]==='dead')killed[n]=true;});
+  var edges=alledges.filter(function(e){return !e.dissolved&&!killed[e.src];}); // 生效剋(計損耗/會)：非化解且來源存活
+  var displayEdges=alledges.filter(function(e){return !killed[e.src];}); // 顯示用：含化解內剋(虛線)
+  // 旺弱用「含化解被剋」：化解只免損耗，陰陽／五行旺弱仍算被剋
+  var killedVisual={};Object.keys(killed).forEach(function(k){killedVisual[k]=true;});
+  alledges.forEach(function(e){if(e.dissolved&&!killed[e.src])killedVisual[e.tgt]=true;});
+  return {killed:killed,edges:edges,displayEdges:displayEdges,killedVisual:killedVisual};
+}
+function getKedSet(){return resolveKe().killedVisual;} // 陰陽／五行旺弱：含化解被剋
+// 合住集合：僅「天干五合」綁住停擺（相鄰、雙方未被剋）。合住者於「五行旺弱」不算生扶（使用者定）。
+// ※ 地支「不是合而是會」＝加強力量（與天干合相反），故地支六合不綁住、不扣生扶。
+function heBoundSet(){
+  var killed=resolveKe().killed,out={};
+  function v(id){return (document.getElementById(id)?document.getElementById(id).value||'':'').trim();}
+  [['yG','mG'],['mG','dG'],['dG','hG']].forEach(function(pr){var a=v(pr[0]),b=v(pr[1]);if(a&&b&&HEHUA[a]===b&&!killed[pr[0]]&&!killed[pr[1]]){out[pr[0]]=1;out[pr[1]]=1;}});
+  return out;
+}
+// 由總數T、被剋K算出 原/調整後/旺弱；extra3=true 時套用「3者成眾」（被剋≥3 調整後剩下再扣1，僅陰陽用）
+function wangReport(T,K,extra3){
+  var R=T-K,Tadj=T,Radj=R;
+  if((T-R)>=2){Tadj=T-2;Radj=R+1;}
+  var zhong=false;
+  if(extra3&&K>=3){Radj=Radj-1;zhong=true;} // 3者成眾
+  if(Radj<0)Radj=0;
+  var val=Radj,wang=Math.max(0,8-val);
+  var rawWang=Math.max(0,8-Math.max(0,R)); // 調整前(僅 T−K)之旺弱值，供「中和(4)殘留傾向」判定
+  return {T:T,R:R,Tadj:Tadj,Radj:Radj,val:val,wang:wang,rawWang:rawWang,zhong:zhong,txt:(WANG[wang]||('值'+wang))};
+}
+function fillWangTable(pre,camp,r,K,leanTxt){
+  document.getElementById(pre+'camp').textContent=camp+'（被剋 '+K+' 個）';
+  document.getElementById(pre+'T').textContent=r.T;
+  document.getElementById(pre+'R').textContent=r.R;
+  document.getElementById(pre+'Ta').textContent=r.Tadj;
+  document.getElementById(pre+'Ra').textContent=r.Radj;
+  document.getElementById(pre+'wtext').innerHTML='<b>'+r.txt+(leanTxt||'')+'</b><span class="wnum">（旺弱值 '+r.wang+' ＝ 8－'+r.val+'）</span>';
+}
+// 陰陽旺弱：藍○總數(含日主) − 被剋(重複只算1) = 剩下；差≥2 則 總數-2、剩下+1；旺弱 = 8 − 陰陽值
+function resetWangTable(pre){
+  ['camp','T','R','Ta','Ra','wtext'].forEach(function(s){var e=document.getElementById(pre+s);if(e)e.textContent=(s==='camp')?'':'－';});
+}
+// 陰陽旺弱：用藍○（與日主同陰陽）
+function computeYinYang(){
+  if(!document.getElementById('yy-camp'))return;
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl){resetWangTable('yy-');return;}
+  var dayYY=yinYang(dayEl,dgan),ked=getKedSet(),T=0,K=0;
+  ['y','m','d','h'].forEach(function(p){['G','Z'].forEach(function(pos){
+    var ch=(document.getElementById(p+pos).value||'').trim();if(!ch)return;
+    var el=elOf(p+pos,ch);if(!el)return;
+    if(yinYang(el,ch)===dayYY){var w=(p==='m'&&pos==='Z')?2:1;T+=w;if(ked[p+pos])K+=w;} // 月令○計2（佔兩份）
+  });});
+  var r=wangReport(T,K,true); // 陰陽套用 3者成眾
+  // 值4(正常)之殘留略向：看調整前 rawWang 在4哪一邊。被調整回4者帶略；純中和(rawWang=4)只寫正常。
+  var oppYY=function(e){return e==='陽'?'陰':(e==='陰'?'陽':'');};
+  var yyLean=(r.wang===4)?(r.rawWang<4?('略'+dayYY):(r.rawWang>4?('略'+oppYY(dayYY)):'')):'';
+  fillWangTable('yy-','同「'+dayYY+'氣」陣營'+(r.zhong?'（3者成眾，剩下再-1）':''),r,K,yyLean);
+}
+// 五行旺弱：用綠✓（生扶日主＝比劫＋印）
+function computeWuxingStrength(){
+  if(!document.getElementById('wx-camp'))return;
+  var dgan=(document.getElementById('dG').value||'').trim(),dayEl=GAN_EL[dgan];
+  if(!dayEl){resetWangTable('wx-');return;}
+  var genEl=GEN[dayEl],ked=getKedSet(),heB=heBoundSet(),T=0,K=0;
+  ['y','m','d','h'].forEach(function(p){['G','Z'].forEach(function(pos){
+    var ch=(document.getElementById(p+pos).value||'').trim();if(!ch)return;
+    var el=elOf(p+pos,ch);if(!el)return;
+    if(heB[p+pos]&&!(p==='d'&&pos==='G'))return; // 合住者不算生扶（日主本身仍算）
+    if(el===dayEl||el===genEl){var w=(p==='m'&&pos==='Z')?monthGouWeight():1;T+=w;if(ked[p+pos])K+=w;} // 生扶日主；月令計2(燥土脆金例外1)
+  });});
+  var rwx=wangReport(T,K);
+  // 值4(正常)之殘留略向：五行 rawWang>4=略弱、<4=略旺（目前五行調整只往旺抬，故多為略弱或純正常）。
+  var wxLean=(rwx.wang===4)?(rwx.rawWang>4?'略弱':(rwx.rawWang<4?'略旺':'')):'';
+  fillWangTable('wx-','生扶日主（比劫＋印）陣營',rwx,K,wxLean);
+}
+
+// 五行加總：天干×1 + 地支本氣×1 + 藏干中氣/餘氣×1（本氣＝地支，不重複計）→ 填入上預留
+function tallyWuxing(){
+  var cnt={"木":0,"火":0,"土":0,"金":0,"水":0};
+  ['y','m','d','h'].forEach(function(p){
+    var g=(document.getElementById(p+'G').value||'').trim();if(GAN_EL[g])cnt[GAN_EL[g]]+=1;
+    var z=(document.getElementById(p+'Z').value||'').trim();if(ZHI_EL[z])cnt[ZHI_EL[z]]+=(p==='m'?2:1); // 月令(月支)本氣加倍
+    var h=(document.getElementById(p+'H').value||'').trim();
+    for(var i=1;i<h.length;i++){var e=GAN_EL[h.charAt(i)];if(e)cnt[e]+=1;} // 藏干只計中氣/餘氣；本氣＝地支，不重複計
+  });
+  // 羊刃（陽刃）加成：日主之羊刃支，其本氣「乘2」（即每出現一次 +1）。甲→卯、丙→午、戊→午、庚→酉、壬→子；陰干（乙丁己辛癸）無羊刃，不加。
+  var RENZHI={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"};
+  var dgan=(document.getElementById('dG').value||'').trim();var renZ=RENZHI[dgan];
+  if(renZ){['y','m','d','h'].forEach(function(p){var z=(document.getElementById(p+'Z').value||'').trim();if(z===renZ&&ZHI_EL[z])cnt[ZHI_EL[z]]+=1;});}
+  // 成局加成：地支湊成完整「方」（寅卯辰木·巳午未火·申酉戌金·亥子丑水）或完整「三合」（申子辰水·亥卯未木·寅午戌火·巳酉丑金）→ 該五行原形 +1
+  var brsJu=['y','m','d','h'].map(function(p){return (document.getElementById(p+'Z').value||'').trim();});
+  var JU=[['寅','卯','辰','木'],['巳','午','未','火'],['申','酉','戌','金'],['亥','子','丑','水'],['申','子','辰','水'],['亥','卯','未','木'],['寅','午','戌','火'],['巳','酉','丑','金']];
+  var juEl={};JU.forEach(function(g){if(g.slice(0,3).every(function(x){return brsJu.indexOf(x)>=0;}))juEl[g[3]]=1;});
+  Object.keys(juEl).forEach(function(e){cnt[e]+=1;});
+  var map={"木":"sum-mu","火":"sum-huo","土":"sum-tu","金":"sum-jin","水":"sum-shui"};
+  for(var el in map){
+    var box=document.getElementById(map[el]);if(!box)continue;
+    var v=Math.round(cnt[el]*10)/10;
+    box.value=Number.isInteger(v)?String(v):v.toFixed(1); // 0 也顯示
+  }
+  TALLY=cnt; // 供變化後扣減
+}
+var TALLY={"木":0,"火":0,"土":0,"金":0,"水":0};
+// 下預留＝被剋扣掉的量；變化後＝上預留−下預留
+// 一般被剋：只扣本氣（月令本氣×2）；被「月令(月支)」剋：連中氣餘氣一起扣（全藏干消失）
+// 用神模式：'custom'＝使用者自訂系統；'book'＝流雲書邏輯（扶抑三小＋調候＋喜洩/生用＋要剋關係）。雙模式並行。
+var yongMode='custom';
+function toggleYongMode(){
+  yongMode=(yongMode==='custom')?'book':'custom';
+  var b=document.getElementById('yongModeBtn');
+  if(b){b.textContent=(yongMode==='book')?'用神模式：書（點切自訂）':'用神模式：自訂（點切書模式）';b.style.background=(yongMode==='book')?'#8a3a5b':'#5b3a8a';}
+  if(typeof updateWuxingMarks==='function')updateWuxingMarks();
+}
+// 高端原則：火脆金（需按鈕啟用）。地支藏干有金(庚/辛)遇「火加重」→ 藏金於「變化後」虛掉，並出說明。
+var advFireOn=false;
+function toggleAdvFire(){
+  advFireOn=!advFireOn;
+  var b=document.getElementById('advFireBtn');
+  if(b)b.textContent=advFireOn?'高端原則：火脆金（開）':'高端原則：火脆金（關）';
+  if(typeof updateWuxingMarks==='function')updateWuxingMarks();
+}
+// 火加重：天干透丙/丁，或地支成火之半會／會（寅午戌 或 巳午未 中 ≥2 支）
+function fireHeavy(){
+  var gans=['y','m','d','h'].map(function(p){return (document.getElementById(p+'G').value||'').trim();});
+  if(gans.indexOf('丙')>=0||gans.indexOf('丁')>=0)return true;
+  var zhis=['y','m','d','h'].map(function(p){return (document.getElementById(p+'Z').value||'').trim();});
+  var c1=['寅','午','戌'].filter(function(z){return zhis.indexOf(z)>=0;}).length;
+  var c2=['巳','午','未'].filter(function(z){return zhis.indexOf(z)>=0;}).length;
+  return c1>=2||c2>=2;
+}
+function computeChange(){
+  if(!document.getElementById('dn-mu'))return;
+  // 特例：月柱為乙巳時，巳藏干的庚（金）虛掉，於「變化後」刪除（上預留／原形仍保留）
+  var yisiJin=((document.getElementById('mG').value||'').trim()==='乙'&&(document.getElementById('mZ').value||'').trim()==='巳')?1:0;
+  var res=resolveKe(),killed=res.killed;
+  var byYue={};res.edges.forEach(function(e){if(e.src==='mZ')byYue[e.tgt]=true;}); // 被月令剋的目標
+  var inCount={};res.edges.forEach(function(e){inCount[e.tgt]=(inCount[e.tgt]||0)+1;}); // 各字被剋次數
+  var ded={"木":0,"火":0,"土":0,"金":0,"水":0};
+  Object.keys(killed).forEach(function(id){
+    var ch=(document.getElementById(id).value||'').trim();
+    if(id.charAt(1)==='G'){ // 天干被剋：扣自己
+      var e=GAN_EL[ch];if(e)ded[e]+=1;
+    }else{ // 地支
+      var be=ZHI_EL[ch];if(be)ded[be]+=(id==='mZ'?Math.min(inCount['mZ']||0,2):1); // 月令本氣=2：剋1扣1、剋2扣2；其餘扣1
+      if(byYue[id]){ // 被月令剋 → 連中氣、餘氣一起扣
+        var h=(document.getElementById(id.charAt(0)+'H').value||'').trim();
+        for(var i=1;i<h.length;i++){var e2=GAN_EL[h.charAt(i)];if(e2)ded[e2]+=1;}
+      }
+    }
+  });
+  // 相剋之沖：被剋方藏干全消（不論是否被 resolveKe 判死；若已由月令剋扣過則不重複）
+  var chongCang=chongCangSet();
+  Object.keys(chongCang).forEach(function(id){ if(byYue[id])return;
+    var h=(document.getElementById(id.charAt(0)+'H').value||'').trim();
+    for(var i=1;i<h.length;i++){var e2=GAN_EL[h.charAt(i)];if(e2)ded[e2]+=1;}
+  });
+  // 土沖（辰戌／丑未相鄰）：雙方藏干之金木水火皆傷成廢土 → 扣變化後；本氣土不動（已被月令剋者不重複）
+  var tuChong=tuChongSet();
+  Object.keys(tuChong).forEach(function(id){ if(byYue[id]&&killed[id])return;
+    var h=(document.getElementById(id.charAt(0)+'H').value||'').trim();
+    for(var i=1;i<h.length;i++){var e2=GAN_EL[h.charAt(i)];if(e2&&TUCHONG_LOSS[e2])ded[e2]+=1;}
+  });
+  // 高端原則：火脆金（按鈕啟用＋火加重）→ 地支藏干之金(庚/辛)於變化後虛掉
+  var advLoss=0,advNote=[],PLBL={y:'年',m:'月',d:'日',h:'時'};
+  if(advFireOn&&fireHeavy()){
+    ['y','m','d','h'].forEach(function(p){
+      var z=(document.getElementById(p+'Z').value||'').trim();
+      var h=(document.getElementById(p+'H').value||'').trim();
+      for(var i=1;i<h.length;i++){var hc=h.charAt(i);
+        if(hc==='庚'||hc==='辛'){
+          if(yisiJin&&p==='m'&&z==='巳'&&hc==='庚')continue; // 已由乙巳特例扣，不重複
+          advLoss++;advNote.push(PLBL[p]+'支'+z+'藏'+hc);
+        }
+      }
+    });
+  }
+  var mapD={"木":"dn-mu","火":"dn-huo","土":"dn-tu","金":"dn-jin","水":"dn-shui"};
+  var mapC={"木":"ch-mu","火":"ch-huo","土":"ch-tu","金":"ch-jin","水":"ch-shui"};
+  for(var el in mapD){
+    var extra=(el==='金')?(yisiJin+advLoss):0;
+    var d=ded[el]||0,t=Math.round((TALLY[el]||0)*10)/10,c=Math.max(0,Math.round((t-d-extra)*10)/10);
+    var eD=document.getElementById(mapD[el]);if(eD)eD.value=Number.isInteger(d)?String(d):d.toFixed(1); // 0 也顯示
+    var eC=document.getElementById(mapC[el]);if(eC)eC.value=Number.isInteger(c)?String(c):c.toFixed(1);
+  }
+  // 變化後質量：存活的字依權重（天干0.3、地支本氣0.7〔月令×2；陽刃支亦×2〕、藏干0.3）
+  var mass={"木":0,"火":0,"土":0,"金":0,"水":0};
+  var RZmass={"甲":"卯","丙":"午","戊":"午","庚":"酉","壬":"子"},dgMass=(document.getElementById('dG').value||'').trim(),renZmass=RZmass[dgMass];
+  ['y','m','d','h'].forEach(function(p){
+    var g=(document.getElementById(p+'G').value||'').trim();
+    if(!killed[p+'G']&&GAN_EL[g])mass[GAN_EL[g]]+=0.3;
+    var z=(document.getElementById(p+'Z').value||'').trim();
+    var zel=ZHI_EL[z];
+    if(zel){var units=(p==='m')?(2-Math.min(inCount['mZ']||0,2)):(killed[p+'Z']?0:1);mass[zel]+=units*0.7; // 月令本氣2單位、剋幾次扣幾(上限2)
+      if(units>0&&z===renZmass)mass[zel]+=0.7;} // 陽刃（羊刃）支：質量亦加倍（＋1單位）
+    var removedCang=(killed[p+'Z']&&byYue[p+'Z'])||chongCang[p+'Z']; // 被月令剋 或 相剋之沖被剋方 → 藏干全消
+    var h=(document.getElementById(p+'H').value||'').trim();
+    for(var i=1;i<h.length;i++){var e2=GAN_EL[h.charAt(i)];if(e2&&!removedCang&&!(tuChong[p+'Z']&&TUCHONG_LOSS[e2]))mass[e2]+=0.3;}
+  });
+  if(yisiJin)mass['金']=Math.max(0,mass['金']-0.3); // 乙巳月柱特例：巳藏庚金虛掉，質量同步刪除
+  if(advLoss)mass['金']=Math.max(0,Math.round((mass['金']-0.3*advLoss)*10)/10); // 高端原則：火脆金，藏金質量同步刪除
+  var mapM={"木":"ma-mu","火":"ma-huo","土":"ma-tu","金":"ma-jin","水":"ma-shui"},tot=0;
+  for(var elm in mapM){var mv=Math.round(mass[elm]*10)/10;tot+=mass[elm];var eM=document.getElementById(mapM[elm]);if(eM)eM.textContent=Number.isInteger(mv)?String(mv):mv.toFixed(1);}
+  var tt=document.getElementById('mass-total');if(tt)tt.textContent=(Math.round(tot*10)/10).toFixed(1);
+  // 高端原則說明
+  var afn=document.getElementById('advFireNote');
+  if(afn){ if(advFireOn&&advLoss){afn.style.display='';afn.innerHTML='※ <b>高端原則·火脆金（已啟用）</b>：命局火加重（'+ (fireHeavy()?'天干透火／火之半會會局':'') +'），地支藏干之金被煉而虛掉 → '+advNote.join('、')+'，於「變化後」及質量各扣 '+advLoss+'（原形不動）。';}
+    else if(advFireOn){afn.style.display='';afn.innerHTML='※ <b>高端原則·火脆金（已啟用）</b>：目前命局未達「火加重」或無地支藏金，無扣減。';}
+    else{afn.style.display='none';afn.innerHTML='';} }
+  computeFinal();
+}
+// 氣勢調整：按鈕切換。off＝顯示變化後原數；on＝套用 qishiAdjust 規則
+var qishiOn=false;
+function toggleQishi(){
+  qishiOn=!qishiOn;
+  var b=document.getElementById('qishiBtn');
+  if(b)b.textContent=qishiOn?'還原（取消氣勢調整）':'套用氣勢調整';
+  computeFinal();
+}
+// 氣勢調整邏輯（逐步補規則）：輸入各五行「變化後」數值，回傳調整後
+function qishiAdjust(base){
+  var adj={"木":base['木'],"火":base['火'],"土":base['土'],"金":base['金'],"水":base['水']};
+  // 規則1：地支本氣為火、且天干有木（木生火→火旺剋金）→ 該火地支藏干中/餘氣的金忽略不計
+  var hasMuGan=['yG','mG','dG','hG'].some(function(id){return GAN_EL[(document.getElementById(id).value||'').trim()]==='木';});
+  if(hasMuGan){
+    var res=resolveKe(),killed=res.killed,byYue={},chongCang=chongCangSet();
+    res.edges.forEach(function(e){if(e.src==='mZ')byYue[e.tgt]=true;});
+    ['y','m','d','h'].forEach(function(p){
+      var z=(document.getElementById(p+'Z').value||'').trim();
+      if(ZHI_EL[z]!=='火')return;                 // 地支本氣須為火（巳、午）
+      if((killed[p+'Z']&&byYue[p+'Z'])||chongCang[p+'Z'])return; // 已被月令剋 或 相剋沖 → 藏干全消，不重複
+      var h=(document.getElementById(p+'H').value||'').trim();
+      for(var i=1;i<h.length;i++){                 // 中氣、餘氣
+        if(GAN_EL[h.charAt(i)]==='金')adj['金']=Math.max(0,adj['金']-1);
+      }
+    });
+  }
+  return adj;
+}
+function computeFinal(){
+  var base={},mapC={"木":"ch-mu","火":"ch-huo","土":"ch-tu","金":"ch-jin","水":"ch-shui"};
+  for(var el in mapC){base[el]=parseFloat((document.getElementById(mapC[el])||{}).value)||0;}
+  var out=qishiOn?qishiAdjust(base):base;
+  var mapF={"木":"fn-mu","火":"fn-huo","土":"fn-tu","金":"fn-jin","水":"fn-shui"};
+  for(var e in mapF){var f=Math.round((out[e]||0)*10)/10;var box=document.getElementById(mapF[e]);if(box)box.textContent=Number.isInteger(f)?String(f):f.toFixed(1);}
+}
+
+// 相剋紅色箭頭：由剋者指向被剋者（縱向同柱天干⇄地支、橫向相鄰天干、橫向相鄰地支）
+function elOf(id,ch){return id.charAt(1)==='G'?GAN_EL[ch]:ZHI_EL[ch];}
+function drawKeArrows(){
+  var svg=document.getElementById('keOverlay');if(!svg)return;
+  var wrap=svg.parentNode.getBoundingClientRect();
+  svg.setAttribute('width',wrap.width);svg.setAttribute('height',wrap.height);
+  var out='<defs><marker id="keArrow" markerWidth="12" markerHeight="12" refX="8.5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9.5,4 L0,8 Z" fill="#d21e1e"/></marker></defs>';
+  var rk=resolveKe(),edges=rk.edges,killed=rk.killed,displayEdges=rk.displayEdges;
+  function ctr(id){var el=document.getElementById(id);var r=el.getBoundingClientRect();return {x:r.left-wrap.left+r.width/2,y:r.top-wrap.top+r.height/2,w:r.width,h:r.height};}
+  displayEdges.forEach(function(e){
+    var s=ctr(e.src),t=ctr(e.tgt);
+    var dx=t.x-s.x,dy=t.y-s.y,sx,sy,ex,ey;
+    if(Math.abs(dx)>=Math.abs(dy)){ // 橫向：左右，走柱間間隙
+      var sg=dx>0?1:-1,my=(s.y+t.y)/2;
+      sx=s.x+sg*(s.w/2+2);ex=t.x-sg*(t.w/2+3);sy=my;ey=my;
+    }else{ // 縱向：上下，走柱內左側邊道避開置中符號
+      var sv=dy>0?1:-1,lane=s.x-s.w/2+6;
+      sx=lane;ex=lane;sy=s.y+sv*(s.h/2+1);ey=t.y-sv*(t.h/2+3);
+    }
+    var dash=e.dissolved?' stroke-dasharray="4 3" opacity="0.75"':'';
+    out+='<line x1="'+sx+'" y1="'+sy+'" x2="'+ex+'" y2="'+ey+'" stroke="#d21e1e" stroke-width="2.2" marker-end="url(#keArrow)"'+dash+'/>';
+  });
+  // 合：天干五合（相鄰天干）、地支六合（相鄰地支）。只要成對即顯示「合」字；
+  // 上方：合成功→化神五行字；有一方被剋掉（合不成功）→顯示「X」。
+  function val(id){return (document.getElementById(id).value||'').trim();}
+  // 合＝主剋合（綁住、兩者於局中皆不管事；非加分）。貼近才算；一方被剋→不算合；化須全局氣勢（化神＋生神兩旺）。
+  var heHits=[];
+  [['yG','mG'],['mG','dG'],['dG','hG']].forEach(function(pr){var a=val(pr[0]),b=val(pr[1]);if(a&&b&&HEHUA[a]===b)heHits.push({pr:pr,kind:'干',el:(HEHUA_EL[a+b]||HEHUA_EL[b+a]||''),ok:!(killed[pr[0]]||killed[pr[1]])});});
+  [['yZ','mZ'],['mZ','dZ'],['dZ','hZ']].forEach(function(pr){var a=val(pr[0]),b=val(pr[1]);if(a&&b&&LIUHE[a]===b)heHits.push({pr:pr,kind:'支',el:(LIUHE_EL[a+b]||LIUHE_EL[b+a]||''),ok:!(killed[pr[0]]||killed[pr[1]])});});
+  heHits.forEach(function(hh){
+    var s=ctr(hh.pr[0]),t=ctr(hh.pr[1]);
+    var mx=(s.x+t.x)/2;
+    var raise=Math.min(16,(s.h||30)*0.42); // 合往上抬，讓箭頭走下面的中線
+    var my=(s.y+t.y)/2 - raise;
+    var hua=hh.ok&&huaCheng(hh.el);
+    // 天干五合＝主剋合：無/化X/絆(綁住不化)；地支六合＝會性(加強)：無/化X/會(未化，不綁住)
+    var top=(!hh.ok)?'無':(hua?('化'+hh.el):(hh.kind==='干'?'絆':'會'));
+    var topFill=(!hh.ok)?'#d21e1e':(hua?'#0d7a86':(hh.kind==='干'?'#8a6d3b':'#0d7a86')), topY=my-22;
+    out+='<text x="'+mx+'" y="'+topY+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="serif" font-weight="bold" fill="'+topFill+'">'+top+'</text>';
+    out+='<circle cx="'+mx+'" cy="'+my+'" r="9" fill="#8a6d3b" stroke="#fff" stroke-width="1.4"/>';
+    out+='<text x="'+mx+'" y="'+my+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="serif" font-weight="bold" fill="#fff">合</text>';
+  });
+  // 沖：相鄰地支六沖（子午·丑未·寅申·卯酉·辰戌·巳亥），中間標「沖」（橘色）
+  [['yZ','mZ'],['mZ','dZ'],['dZ','hZ']].forEach(function(pr){
+    var a=val(pr[0]),b=val(pr[1]);
+    if(a&&b&&LIUCHONG[a]===b){
+      var s=ctr(pr[0]),t=ctr(pr[1]);
+      var mx=(s.x+t.x)/2,raise=Math.min(16,(s.h||30)*0.42),my=(s.y+t.y)/2-raise;
+      out+='<circle cx="'+mx+'" cy="'+my+'" r="9" fill="#c2410c" stroke="#fff" stroke-width="1.4"/>';
+      out+='<text x="'+mx+'" y="'+my+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="serif" font-weight="bold" fill="#fff">沖</text>';
+      // 沖之剋（相剋之沖：子午＝水剋火、寅申／卯酉＝金剋木、巳亥＝水剋火）／土沖（辰戌、丑未）：圈下方加註
+      var VK={"午":"子","寅":"申","卯":"酉","巳":"亥"},vic=(VK[a]===b)?a:((VK[b]===a)?b:''),tuc=({"辰戌":1,"戌辰":1,"丑未":1,"未丑":1})[a+b];
+      var lab=vic?'沖之剋':(tuc?'土沖':'');
+      if(lab)out+='<text x="'+mx+'" y="'+((s.y+t.y)/2+15)+'" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="bold" fill="#c2410c" stroke="#fff" stroke-width="2.5" paint-order="stroke">'+lab+'</text>';
+    }
+  });
+  // 戰：相鄰天干同性相剋（陽剋陽／陰剋陰＝無情之剋）。力量 沖＞戰＞剋＞洩＞耗。剋者被剋制則戰不成立（灰）。
+  [['yG','mG'],['mG','dG'],['dG','hG']].forEach(function(pr){
+    var a=val(pr[0]),b=val(pr[1]);if(!a||!b)return;var ea=GAN_EL[a],eb=GAN_EL[b];if(!ea||!eb)return;
+    if((!!GAN_YANG[a])!==(!!GAN_YANG[b]))return;            // 須同性（同陽或同陰）
+    var aKe=(KE[ea]===eb),bKe=(KE[eb]===ea);if(!aKe&&!bKe)return; // 須相剋
+    var atk=aKe?pr[0]:pr[1];                                 // 剋者
+    var cheng=!killed[atk];                                  // 剋者被剋制 → 戰不成立
+    var s=ctr(pr[0]),t=ctr(pr[1]);
+    var mx=(s.x+t.x)/2,my=(s.y+t.y)/2+Math.min(16,(s.h||30)*0.42); // 置於天干間下方，避開上緣合標
+    out+='<circle cx="'+mx+'" cy="'+my+'" r="9" fill="'+(cheng?'#b00020':'#9a9a9a')+'" stroke="#fff" stroke-width="1.4"/>';
+    out+='<text x="'+mx+'" y="'+my+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="serif" font-weight="bold" fill="#fff">戰</text>';
+  });
+  // 破：相鄰地支六破（子酉·午卯·申巳·寅亥·辰丑·戌未）＋特例 午破酉（火剋金·官刃破格），中間下方標「破」（玫紅）
+  [['yZ','mZ'],['mZ','dZ'],['dZ','hZ']].forEach(function(pr){
+    var a=val(pr[0]),b=val(pr[1]);if(!a||!b)return;
+    var isWuYou=((a==='午'&&b==='酉')||(a==='酉'&&b==='午')); // 只保留 午破酉＝火剋金（標準六破已取消）
+    if(isWuYou){
+      var s=ctr(pr[0]),t=ctr(pr[1]);
+      var mx=(s.x+t.x)/2,lower=Math.min(16,(s.h||30)*0.42),my=(s.y+t.y)/2+lower;
+      out+='<circle cx="'+mx+'" cy="'+my+'" r="9" fill="#9a3f6b" stroke="#fff" stroke-width="1.4"/>';
+      out+='<text x="'+mx+'" y="'+my+'" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="serif" font-weight="bold" fill="#fff">破</text>';
+    }
+  });
+  // 會：地支三會（申子辰水／亥卯未木／寅午戌火／巳酉丑金），三支同級。被剋者退出；半會需相鄰；三支到齊＝三會（相鄰）或遙會（隔柱）。會上方標會出元素。
+  var zPosIds=['yZ','mZ','dZ','hZ'];
+  var zChars=zPosIds.map(val);
+  var huiList=detectHui(zChars,edges);
+  var bandY=wrap.height-32; // 八字盤下方預留帶
+  huiList.forEach(function(h){
+    var boxes=h.idxs.map(function(i){return ctr(zPosIds[i]);});
+    var xL=boxes[0].x,xR=boxes[boxes.length-1].x,cx=(xL+xR)/2;
+    out+='<line x1="'+xL+'" y1="'+bandY+'" x2="'+xR+'" y2="'+bandY+'" stroke="#0d7a86" stroke-width="1.6"/>';
+    boxes.forEach(function(b){out+='<line x1="'+b.x+'" y1="'+(bandY-6)+'" x2="'+b.x+'" y2="'+bandY+'" stroke="#0d7a86" stroke-width="1.6"/>';});
+    out+='<rect x="'+(cx-15)+'" y="'+(bandY+2)+'" width="30" height="15" rx="4" fill="#0d7a86"/>';
+    out+='<text x="'+cx+'" y="'+(bandY-3)+'" text-anchor="middle" font-size="11" font-family="serif" font-weight="bold" fill="#0d7a86">'+h.el+'</text>';
+    out+='<text x="'+cx+'" y="'+(bandY+10)+'" text-anchor="middle" dominant-baseline="central" font-size="10" font-family="serif" font-weight="bold" fill="#fff">'+h.type+'</text>';
+  });
+  svg.innerHTML=out;
+}
+// 地支三會偵測：回傳 [{type:'三會'|'遙會'|'半會', el, idxs, chars}]
+// 規則：同一局三支到齊即成會，不論位置順序（遙會＝隔柱）；本局成員彼此互剋忽略不計，
+// 只有被「局外」的字有效剋掉才退出（可能降為半會）；半會（兩支）需相鄰。
+function detectHui(zChars,edges){
+  var zPos=['yZ','mZ','dZ','hZ'];
+  function branchOfId(id){var k=zPos.indexOf(id);return k>=0?zChars[k]:null;} // 地支傳字、天干傳null
+  var out=[];
+  SANHE.forEach(function(gp){
+    var trio=[gp[0],gp[1],gp[2]],elem=gp[3],memberPos={};
+    for(var i=0;i<4;i++){
+      var ch=zChars[i];
+      if(!ch||trio.indexOf(ch)<0)continue;
+      var killedByOutside=(edges||[]).some(function(e){
+        if(e.tgt!==zPos[i])return false;
+        var sc=branchOfId(e.src);
+        return !(sc&&trio.indexOf(sc)>=0); // 來源非本局成員（含天干來源）＝局外剋
+      });
+      if(killedByOutside)continue; // 被局外剋→退出；本局內互剋不算
+      if(memberPos[ch]===undefined)memberPos[ch]=i;
+    }
+    var members=Object.keys(memberPos);
+    var idxs=members.map(function(c){return memberPos[c];}).sort(function(a,b){return a-b;});
+    if(members.length===3){out.push({type:(idxs[2]-idxs[0]===2?'三會':'遙會'),el:elem,idxs:idxs,chars:trio});}
+    else if(members.length===2){ // 任兩支即成會（不論相鄰）：含中心帝旺(子午卯酉)＝半會；缺中心＝遠會(較弱)
+      var hasCenter=(members.indexOf(gp[1])>=0);
+      out.push({type:hasCenter?'半會':'遠會',el:elem,idxs:idxs,chars:members,strong:hasCenter});
+    }
+  });
+  return out;
+}
+window.addEventListener('resize',function(){drawKeArrows();});
+
+// 由八字反推出生年月日與時辰（1900〜2100；八字每60年循環，常有多組解）
+function reverseAndShow(){
+  var box=document.getElementById('reverseResult');if(!box)return;box.style.display='block';
+  function pad(n){return (n<10?'0':'')+n;}
+  var ids=['yG','yZ','mG','mZ','dG','dZ','hG','hZ'],v={},ok=true;
+  ids.forEach(function(id){var c=(document.getElementById(id).value||'').trim();v[id]=c;if(!c)ok=false;});
+  if(!ok){box.innerHTML='請先填滿八字四柱（年、月、日、時的天干地支）。';return;}
+  var yGZ=v.yG+v.yZ,mGZ=v.mG+v.mZ,dGZ=v.dG+v.dZ,hGZ=v.hG+v.hZ;
+  var dIdx=gzIndexOf(dGZ),hBranch=ZHI.indexOf(v.hZ),dGan=GAN.indexOf(v.dG);
+  if(dIdx<0||hBranch<0||dGan<0||GAN.indexOf(v.yG)<0||GAN.indexOf(v.mG)<0){box.innerHTML='八字含無效干支，請確認四柱填寫正確。';return;}
+  var expH=(dGan%5*2+hBranch)%10,hourConsistent=(GAN[expH]===v.hG);
+  var hourClock=(hBranch===0)?0.5:hBranch*2;
+  var now=new Date();
+  var baseUTC=Date.UTC(1900,0,1),maxOff=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-baseUTC)/86400000); // 上限＝今日(未來尚未出生，不列)
+  var startMod=((dIdx-10)%60+60)%60,res=[];
+  for(var off=startMod;off<=maxOff;off+=60){
+    var dt=new Date(baseUTC+off*86400000),y=dt.getUTCFullYear(),m=dt.getUTCMonth()+1,d=dt.getUTCDate();
+    if(y<1900)continue;
+    var fp=fourPillars(y,m,d,hBranch,false,hourClock);
+    if(fp.year===yGZ&&fp.month===mGZ&&fp.day===dGZ)res.push({y:y,m:m,d:d});
+  }
+  // ===== 連動：五行／陰陽／十神／相剋（依目前八字）=====
+  updateWuxingMarks();
+  // ===== 連動：大運（以八字月柱 + 性別順逆）=====
+  dayunMonthGZ=mGZ;
+  var yangYear=['甲','丙','戊','庚','壬'].indexOf(v.yG)>=0,gender=getGender();
+  dayunNeedReverse=(yangYear&&gender==='女')||(!yangYear&&gender==='男');
+  dayunDir='forward';
+  var db=document.getElementById('dayunDirBtn');
+  if(db){db.style.display=dayunNeedReverse?'inline-block':'none';db.textContent='逆排';}
+  fillDayun(mGZ,false);
+  // ===== 連動：起運（用最近一個反推日期）=====
+  if(res.length){var pr=res[res.length-1];birthCtx={y:pr.y,m:pr.m,d:pr.d,hour:hourClock};}
+  else{birthCtx=null;}
+  computeQiyun();
+
+  var html='<b>由八字反推：'+yGZ+'年 '+mGZ+'月 '+dGZ+'日 '+hGZ+'時</b><br>';
+  if(res.length)html+='<span style="font-size:11px;color:var(--gold);">（大運／起運以最近一組解 '+res[res.length-1].y+'-'+pad(res[res.length-1].m)+'-'+pad(res[res.length-1].d)+' 計）</span><br>';
+  if(!hourConsistent)html+='<span style="color:var(--accent)">※ 時柱「'+hGZ+'」與日干「'+v.dG+'」不合（五鼠遁應為「'+GAN[expH]+v.hZ+'」時），此時柱於真實曆法不成立；以下僅列年月日相符者。</span><br>';
+  if(res.length===0){html+='1900〜今日 內查無完全符合者（可能月柱與年干不合，或此區間無對應）。';}
+  else{
+    html+='符合的出生日（'+v.hZ+'時，1900〜今日）：<br>'+res.map(function(o){return '　國曆 '+o.y+'-'+pad(o.m)+'-'+pad(o.d)+'（民國 '+(o.y-1911)+' 年）'+v.hZ+'時';}).join('<br>');
+    html+='<br><span style="font-size:11px;color:var(--gold);">※ 八字每 60 年循環，常見多組解；已排除今日之後（尚未出生）；子時以早子時計。</span>';
+  }
+  box.innerHTML=html;
+}
+
+function pickGender(btn){btn.parentNode.querySelectorAll('button').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');paiPan();updateWuxingMarks();}
+function clearAll(){if(!confirm('確定清空所有欄位？'))return;document.querySelectorAll('input').forEach(function(i){i.value='';});document.querySelectorAll('select').forEach(function(s){s.selectedIndex=0;});document.getElementById('nongOut').innerHTML='（自動計算）';document.getElementById('calcNote').innerHTML='';}
+
+// ===== 八字案例（流雲論命，共 160 例；資料由圖文對照表解析） =====
+var CASES=[{pl:"原書第 3 頁",n:"徐樂吾",g:"男",y:"丙戌",m:"壬辰",d:"丙申",h:"丙申",dy:"順行"},
+{pl:"原書第 5 頁",n:"任鐵樵",g:"男",y:"癸巳",m:"戊午",d:"丙午",h:"壬辰",dy:"順行"},
+{pl:"原書第 7 頁",n:"",g:"男",y:"癸亥",m:"丙辰",d:"甲戌",h:"庚午",dy:"順行"},
+{pl:"原書第 11 頁",n:"陳心讓",g:"男",y:"丙辰",m:"辛卯",d:"丁卯",h:"甲辰",dy:"順行"},
+{pl:"原書第 13 頁",n:"",g:"男",y:"丙寅",m:"甲午",d:"丁未",h:"甲辰",dy:"順行"},
+{pl:"原書第 15 頁",n:"清高宗（乾隆）",g:"男",y:"辛卯",m:"丁酉",d:"庚午",h:"丙子",dy:"順行"},
+{pl:"原書第 17 頁",n:"左宗棠",g:"男",y:"壬申",m:"辛亥",d:"丙午",h:"庚寅",dy:"順行"},
+{pl:"原書第 19 頁",n:"",g:"男",y:"辛未",m:"癸巳",d:"庚寅",h:"乙酉",dy:"順行"},
+{pl:"原書第 23 頁",n:"",g:"女",y:"辛丑",m:"己亥",d:"庚午",h:"乙酉",dy:"順行"},
+{pl:"原書第 25 頁",n:"",g:"男",y:"甲午",m:"己巳",d:"癸巳",h:"癸丑",dy:"順行"},
+{pl:"原書第 29 頁",n:"",g:"女",y:"乙亥",m:"丁亥",d:"己未",h:"辛未",dy:"順行"},
+{pl:"原書第 63 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"癸亥",h:"辛酉",dy:"順行"},
+{pl:"原書第 65 頁",n:"",g:"男",y:"丁亥",m:"庚戌",d:"甲辰",h:"壬申",dy:"順行"},
+{pl:"原書第 67 頁",n:"",g:"男",y:"乙亥",m:"庚辰",d:"甲戌",h:"壬申",dy:"順行"},
+{pl:"原書第 69 頁",n:"",g:"男",y:"癸巳",m:"癸亥",d:"甲寅",h:"壬申",dy:"順行"},
+{pl:"原書第 71 頁",n:"",g:"男",y:"辛卯",m:"丁酉",d:"戊子",h:"戊午",dy:"順行"},
+{pl:"原書第 73 頁",n:"",g:"男",y:"辛未",m:"辛丑",d:"戊辰",h:"壬戌",dy:"順行"},
+{pl:"原書第 75 頁",n:"",g:"男",y:"辛未",m:"乙未",d:"庚辰",h:"丁亥",dy:"順行"},
+{pl:"原書第 77 頁",n:"",g:"男",y:"辛丑",m:"乙未",d:"庚辰",h:"丁丑",dy:"順行"},
+{pl:"原書第 79 頁",n:"",g:"男",y:"丁巳",m:"癸丑",d:"丁卯",h:"丙午",dy:"順行"},
+{pl:"原書第 81 頁",n:"",g:"男",y:"己亥",m:"丁卯",d:"庚申",h:"庚辰",dy:"順行"},
+{pl:"原書第 83 頁",n:"",g:"男",y:"己酉",m:"丁卯",d:"庚辰",h:"甲申",dy:"順行"},
+{pl:"原書第 85 頁",n:"",g:"男",y:"辛卯",m:"辛卯",d:"辛卯",h:"辛卯",dy:"順行"},
+{pl:"原書第 87 頁",n:"",g:"男",y:"辛卯",m:"庚寅",d:"甲辰",h:"丙寅",dy:"順行"},
+{pl:"原書第 89 頁",n:"",g:"男",y:"癸巳",m:"丙辰",d:"丙午",h:"庚寅",dy:"順行"},
+{pl:"原書第 91 頁",n:"",g:"男",y:"己亥",m:"丙子",d:"乙丑",h:"壬午",dy:"順行"},
+{pl:"原書第 93 頁",n:"",g:"男",y:"己巳",m:"辛未",d:"壬午",h:"乙巳",dy:"順行"},
+{pl:"原書第 95 頁",n:"",g:"男",y:"己丑",m:"丙子",d:"丁亥",h:"庚子",dy:"順行"},
+{pl:"原書第 97 頁",n:"",g:"男",y:"己巳",m:"癸酉",d:"丙寅",h:"庚寅",dy:"順行"},
+{pl:"原書第 99 頁",n:"",g:"男",y:"癸亥",m:"癸亥",d:"丙辰",h:"甲午",dy:"順行"},
+{pl:"原書第 101 頁",n:"",g:"男",y:"乙丑",m:"己卯",d:"乙亥",h:"壬午",dy:"順行"},
+{pl:"原書第 103 頁",n:"",g:"男",y:"丁卯",m:"乙巳",d:"丁卯",h:"乙巳",dy:"順行"},
+{pl:"原書第 105 頁",n:"",g:"男",y:"癸亥",m:"己未",d:"癸亥",h:"己未",dy:"順行"},
+{pl:"原書第 107 頁",n:"",g:"男",y:"癸未",m:"乙卯",d:"甲戌",h:"乙亥",dy:"順行"},
+{pl:"原書第 109 頁",n:"",g:"男",y:"己未",m:"丁丑",d:"戊子",h:"己未",dy:"順行"},
+{pl:"原書第 111 頁",n:"",g:"男",y:"丁丑",m:"庚戌",d:"庚子",h:"甲申",dy:"順行"},
+{pl:"原書第 113 頁",n:"",g:"男",y:"丁卯",m:"甲辰",d:"甲寅",h:"乙亥",dy:"順行"},
+{pl:"原書第 115 頁",n:"",g:"男",y:"癸卯",m:"丙辰",d:"甲辰",h:"丙寅",dy:"順行"},
+{pl:"原書第 117 頁",n:"",g:"男",y:"辛未",m:"辛卯",d:"乙未",h:"丁亥",dy:"順行"},
+{pl:"原書第 119 頁",n:"",g:"男",y:"辛未",m:"辛卯",d:"乙未",h:"戊寅",dy:"順行"},
+{pl:"原書第 121 頁",n:"",g:"男",y:"己丑",m:"壬申",d:"丁未",h:"丙午",dy:"順行"},
+{pl:"原書第 123 頁",n:"",g:"男",y:"癸未",m:"乙卯",d:"丙午",h:"辛卯",dy:"順行"},
+{pl:"原書第 125 頁",n:"",g:"男",y:"辛卯",m:"丙申",d:"癸卯",h:"壬戌",dy:"順行"},
+{pl:"原書第 127 頁",n:"",g:"男",y:"辛卯",m:"丙申",d:"癸卯",h:"甲寅",dy:"順行"},
+{pl:"原書第 129 頁",n:"",g:"男",y:"己巳",m:"庚午",d:"丙午",h:"甲午",dy:"順行"},
+{pl:"原書第 131 頁",n:"",g:"男",y:"丁丑",m:"癸卯",d:"乙卯",h:"己卯",dy:"順行"},
+{pl:"原書第 133 頁",n:"",g:"男",y:"丁未",m:"癸丑",d:"甲辰",h:"甲戌",dy:"順行"},
+{pl:"原書第 135 頁",n:"",g:"男",y:"丁亥",m:"癸丑",d:"甲子",h:"辛未",dy:"順行"},
+{pl:"原書第 137 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"丙寅",h:"戊戌",dy:"順行"},
+{pl:"原書第 139 頁",n:"",g:"男",y:"癸未",m:"乙卯",d:"丙辰",h:"庚寅",dy:"順行"},
+{pl:"原書第 141 頁",n:"",g:"女",y:"戊戌",m:"乙丑",d:"丙辰",h:"己丑",dy:"順行"},
+{pl:"原書第 143 頁",n:"",g:"男",y:"癸卯",m:"乙卯",d:"甲寅",h:"乙亥",dy:"順行"},
+{pl:"原書第 145 頁",n:"",g:"男",y:"乙丑",m:"甲申",d:"甲申",h:"辛未",dy:"順行"},
+{pl:"原書第 147 頁",n:"",g:"男",y:"己巳",m:"己巳",d:"乙酉",h:"丙戌",dy:"順行"},
+{pl:"原書第 149 頁",n:"",g:"男",y:"辛巳",m:"丁酉",d:"丁酉",h:"辛丑",dy:"順行"},
+{pl:"原書第 151 頁",n:"",g:"男",y:"辛亥",m:"壬辰",d:"丙申",h:"己亥",dy:"順行"},
+{pl:"原書第 153 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"戊子",h:"壬子",dy:"順行"},
+{pl:"原書第 155 頁",n:"",g:"男",y:"己卯",m:"庚午",d:"辛卯",h:"甲午",dy:"順行"},
+{pl:"原書第 157 頁",n:"",g:"男",y:"癸亥",m:"癸亥",d:"壬子",h:"庚子",dy:"順行"},
+{pl:"原書第 159 頁",n:"",g:"男",y:"癸卯",m:"戊午",d:"壬寅",h:"丙午",dy:"順行"},
+{pl:"原書第 161 頁",n:"",g:"男",y:"辛巳",m:"甲午",d:"癸卯",h:"癸亥",dy:"順行"},
+{pl:"原書第 163 頁",n:"",g:"男",y:"己酉",m:"丙子",d:"癸未",h:"戊午",dy:"順行"},
+{pl:"原書第 165 頁",n:"",g:"男",y:"辛酉",m:"庚子",d:"丙寅",h:"癸巳",dy:"順行"},
+{pl:"原書第 167 頁",n:"",g:"男",y:"辛丑",m:"癸巳",d:"戊申",h:"丙辰",dy:"順行"},
+{pl:"原書第 169 頁",n:"",g:"男",y:"辛卯",m:"辛卯",d:"丙子",h:"甲午",dy:"順行"},
+{pl:"原書第 171 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"丁卯",h:"丙午",dy:"順行"},
+{pl:"原書第 173 頁",n:"",g:"男",y:"己巳",m:"丁卯",d:"辛卯",h:"乙未",dy:"順行"},
+{pl:"原書第 175 頁",n:"",g:"男",y:"己酉",m:"丙寅",d:"庚申",h:"庚辰",dy:"順行"},
+{pl:"原書第 177 頁",n:"",g:"男",y:"己亥",m:"丙寅",d:"戊子",h:"甲寅",dy:"順行"},
+{pl:"原書第 179 頁",n:"",g:"男",y:"癸亥",m:"癸亥",d:"丁卯",h:"癸卯",dy:"順行"},
+{pl:"原書第 181 頁",n:"",g:"男",y:"癸丑",m:"戊午",d:"丙午",h:"壬辰",dy:"順行"},
+{pl:"原書第 183 頁",n:"",g:"男",y:"癸亥",m:"戊午",d:"壬午",h:"己酉",dy:"順行"},
+{pl:"原書第 185 頁",n:"",g:"男",y:"辛卯",m:"戊戌",d:"丙辰",h:"己亥",dy:"順行"},
+{pl:"原書第 187 頁",n:"",g:"男",y:"辛卯",m:"戊戌",d:"丙辰",h:"壬辰",dy:"順行"},
+{pl:"原書第 189 頁",n:"",g:"男",y:"己丑",m:"辛未",d:"丙寅",h:"己丑",dy:"順行"},
+{pl:"原書第 191 頁",n:"",g:"男",y:"辛酉",m:"丁酉",d:"戊午",h:"辛酉",dy:"順行"},
+{pl:"原書第 193 頁",n:"",g:"男",y:"癸亥",m:"乙卯",d:"壬申",h:"乙巳",dy:"順行"},
+{pl:"原書第 195 頁",n:"",g:"男",y:"癸亥",m:"辛酉",d:"戊申",h:"己未",dy:"順行"},
+{pl:"原書第 197 頁",n:"",g:"男",y:"己未",m:"癸酉",d:"戊戌",h:"庚申",dy:"順行"},
+{pl:"原書第 199 頁",n:"",g:"男",y:"癸亥",m:"甲寅",d:"癸亥",h:"甲寅",dy:"順行"},
+{pl:"原書第 201 頁",n:"",g:"男",y:"乙酉",m:"戊寅",d:"癸酉",h:"癸丑",dy:"順行"},
+{pl:"原書第 203 頁",n:"",g:"男",y:"己卯",m:"庚午",d:"甲寅",h:"丁卯",dy:"順行"},
+{pl:"原書第 205 頁",n:"",g:"男",y:"辛未",m:"辛卯",d:"壬辰",h:"己酉",dy:"順行"},
+{pl:"原書第 207 頁",n:"",g:"男",y:"癸酉",m:"己未",d:"丙午",h:"癸巳",dy:"順行"},
+{pl:"原書第 209 頁",n:"",g:"男",y:"乙酉",m:"辛巳",d:"戊午",h:"丙辰",dy:"順行"},
+{pl:"原書第 211 頁",n:"",g:"男",y:"丁酉",m:"乙巳",d:"戊午",h:"丙辰",dy:"順行"},
+{pl:"原書第 213 頁",n:"",g:"男",y:"丁丑",m:"丙午",d:"己酉",h:"辛未",dy:"順行"},
+{pl:"原書第 215 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"丙寅",h:"乙未",dy:"順行"},
+{pl:"原書第 217 頁",n:"",g:"男",y:"癸未",m:"甲子",d:"丙寅",h:"丁酉",dy:"順行"},
+{pl:"原書第 219 頁",n:"",g:"男",y:"乙亥",m:"庚辰",d:"戊戌",h:"丁巳",dy:"順行"},
+{pl:"原書第 221 頁",n:"",g:"男",y:"癸亥",m:"己未",d:"丙午",h:"己丑",dy:"順行"},
+{pl:"原書第 223 頁",n:"",g:"男",y:"丁卯",m:"丁未",d:"庚午",h:"己卯",dy:"順行"},
+{pl:"原書第 225 頁",n:"",g:"男",y:"乙酉",m:"戊寅",d:"壬午",h:"庚戌",dy:"順行"},
+{pl:"原書第 227 頁",n:"",g:"男",y:"辛酉",m:"丁酉",d:"乙未",h:"丁丑",dy:"順行"},
+{pl:"原書第 229 頁",n:"",g:"男",y:"癸酉",m:"甲子",d:"庚辰",h:"甲申",dy:"順行"},
+{pl:"原書第 231 頁",n:"",g:"男",y:"己酉",m:"丙子",d:"庚辰",h:"甲申",dy:"順行"},
+{pl:"原書第 233 頁",n:"",g:"男",y:"丁丑",m:"丙午",d:"丙午",h:"壬辰",dy:"順行"},
+{pl:"原書第 235 頁",n:"",g:"男",y:"癸未",m:"丁巳",d:"甲午",h:"庚午",dy:"順行"},
+{pl:"原書第 237 頁",n:"",g:"男",y:"癸丑",m:"丁巳",d:"甲辰",h:"庚午",dy:"順行"},
+{pl:"原書第 239 頁",n:"",g:"男",y:"己卯",m:"辛未",d:"丙子",h:"辛卯",dy:"順行"},
+{pl:"原書第 241 頁",n:"",g:"男",y:"癸丑",m:"壬戌",d:"丙午",h:"庚寅",dy:"順行"},
+{pl:"原書第 243 頁",n:"",g:"男",y:"辛酉",m:"庚子",d:"甲子",h:"丙寅",dy:"順行"},
+{pl:"原書第 245 頁",n:"",g:"男",y:"癸巳",m:"壬戌",d:"壬午",h:"壬寅",dy:"順行"},
+{pl:"原書第 247 頁",n:"",g:"男",y:"癸卯",m:"乙丑",d:"庚申",h:"丁丑",dy:"順行"},
+{pl:"原書第 249 頁",n:"",g:"男",y:"丁未",m:"乙巳",d:"丁酉",h:"癸卯",dy:"順行"},
+{pl:"原書第 251 頁",n:"",g:"男",y:"乙亥",m:"庚辰",d:"丙申",h:"壬辰",dy:"順行"},
+{pl:"原書第 253 頁",n:"",g:"男",y:"辛丑",m:"辛丑",d:"戊戌",h:"癸丑",dy:"順行"},
+{pl:"原書第 255 頁",n:"",g:"男",y:"癸亥",m:"甲子",d:"丁酉",h:"癸卯",dy:"順行"},
+{pl:"原書第 257 頁",n:"",g:"男",y:"乙未",m:"辛巳",d:"戊戌",h:"丁巳",dy:"順行"},
+{pl:"原書第 259 頁",n:"",g:"男",y:"丁酉",m:"丁未",d:"戊戌",h:"丁巳",dy:"順行"},
+{pl:"原書第 261 頁",n:"",g:"男",y:"辛卯",m:"辛卯",d:"甲辰",h:"丁卯",dy:"順行"},
+{pl:"原書第 263 頁",n:"",g:"男",y:"癸卯",m:"乙丑",d:"丙子",h:"己丑",dy:"順行"},
+{pl:"原書第 265 頁",n:"",g:"男",y:"乙卯",m:"丁亥",d:"戊午",h:"丙辰",dy:"順行"},
+{pl:"原書第 267 頁",n:"",g:"男",y:"丁巳",m:"辛亥",d:"戊子",h:"戊午",dy:"順行"},
+{pl:"原書第 269 頁",n:"",g:"男",y:"乙亥",m:"辛巳",d:"丙辰",h:"癸巳",dy:"順行"},
+{pl:"原書第 271 頁",n:"",g:"男",y:"癸巳",m:"戊午",d:"丙午",h:"庚寅",dy:"順行"},
+{pl:"原書第 273 頁",n:"",g:"男",y:"癸卯",m:"癸亥",d:"丁卯",h:"辛亥",dy:"順行"},
+{pl:"原書第 275 頁",n:"",g:"男",y:"癸酉",m:"丁巳",d:"丙午",h:"壬辰",dy:"順行"},
+{pl:"原書第 277 頁",n:"",g:"男",y:"乙巳",m:"辛巳",d:"庚辰",h:"甲申",dy:"順行"},
+{pl:"原書第 279 頁",n:"",g:"男",y:"癸卯",m:"甲寅",d:"丁巳",h:"己酉",dy:"順行"},
+{pl:"原書第 281 頁",n:"",g:"男",y:"乙卯",m:"乙酉",d:"庚寅",h:"壬午",dy:"順行"},
+{pl:"原書第 283 頁",n:"",g:"男",y:"辛丑",m:"丙申",d:"癸巳",h:"庚申",dy:"順行"},
+{pl:"原書第 285 頁",n:"",g:"男",y:"丁丑",m:"壬子",d:"丁亥",h:"甲辰",dy:"順行"},
+{pl:"原書第 287 頁",n:"",g:"男",y:"丁卯",m:"甲辰",d:"辛亥",h:"癸巳",dy:"順行"},
+{pl:"原書第 289 頁",n:"",g:"男",y:"乙亥",m:"戊寅",d:"丙子",h:"甲午",dy:"順行"},
+{pl:"原書第 291 頁",n:"",g:"男",y:"辛巳",m:"庚寅",d:"丙辰",h:"己丑",dy:"順行"},
+{pl:"原書第 293 頁",n:"",g:"男",y:"辛丑",m:"癸巳",d:"甲子",h:"丙寅",dy:"順行"},
+{pl:"原書第 295 頁",n:"",g:"男",y:"己酉",m:"乙亥",d:"丙寅",h:"戊子",dy:"順行"},
+{pl:"原書第 297 頁",n:"",g:"男",y:"己酉",m:"辛未",d:"壬寅",h:"壬寅",dy:"順行"},
+{pl:"原書第 299 頁",n:"",g:"男",y:"丁未",m:"庚戌",d:"庚辰",h:"丙子",dy:"順行"},
+{pl:"原書第 301 頁",n:"",g:"男",y:"乙未",m:"戊寅",d:"乙卯",h:"庚辰",dy:"順行"},
+{pl:"原書第 303 頁",n:"",g:"男",y:"癸丑",m:"甲寅",d:"戊戌",h:"庚申",dy:"順行"},
+{pl:"原書第 305 頁",n:"",g:"男",y:"乙丑",m:"乙酉",d:"丙辰",h:"辛卯",dy:"順行"},
+{pl:"原書第 307 頁",n:"",g:"男",y:"己丑",m:"戊辰",d:"辛亥",h:"戊戌",dy:"順行"},
+{pl:"原書第 309 頁",n:"",g:"男",y:"辛丑",m:"辛丑",d:"癸酉",h:"癸丑",dy:"順行"},
+{pl:"原書第 311 頁",n:"",g:"女",y:"戊申",m:"甲寅",d:"壬寅",h:"丁未",dy:"順行"},
+{pl:"原書第 313 頁",n:"",g:"女",y:"戊戌",m:"己未",d:"丙辰",h:"戊戌",dy:"順行"},
+{pl:"原書第 315 頁",n:"",g:"女",y:"戊午",m:"乙丑",d:"戊戌",h:"丙辰",dy:"順行"},
+{pl:"原書第 317 頁",n:"",g:"女",y:"戊子",m:"戊午",d:"癸酉",h:"戊午",dy:"順行"},
+{pl:"原書第 319 頁",n:"",g:"女",y:"庚辰",m:"壬午",d:"乙亥",h:"癸未",dy:"順行"},
+{pl:"原書第 321 頁",n:"",g:"女",y:"庚辰",m:"戊寅",d:"乙酉",h:"壬午",dy:"順行"},
+{pl:"原書第 323 頁",n:"",g:"女",y:"丙辰",m:"癸巳",d:"丁丑",h:"甲辰",dy:"順行"},
+{pl:"原書第 325 頁",n:"",g:"女",y:"丙寅",m:"辛卯",d:"癸酉",h:"戊午",dy:"順行"},
+{pl:"原書第 327 頁",n:"",g:"女",y:"戊寅",m:"甲寅",d:"丁未",h:"辛丑",dy:"順行"},
+{pl:"原書第 329 頁",n:"",g:"女",y:"壬辰",m:"己酉",d:"辛丑",h:"癸巳",dy:"順行"},
+{pl:"原書第 331 頁",n:"",g:"女",y:"甲午",m:"丙寅",d:"乙卯",h:"己卯",dy:"順行"},
+{pl:"原書第 333 頁",n:"",g:"男",y:"辛丑",m:"癸巳",d:"丙子",h:"丁酉",dy:"順行"},
+{pl:"原書第 335 頁",n:"",g:"男",y:"癸丑",m:"壬戌",d:"丁亥",h:"壬寅",dy:"順行"},
+{pl:"原書第 337 頁",n:"",g:"男",y:"癸酉",m:"戊午",d:"庚寅",h:"丁丑",dy:"順行"},
+{pl:"原書第 339 頁",n:"",g:"男",y:"癸丑",m:"乙丑",d:"癸丑",h:"癸丑",dy:"順行"},
+{pl:"原書第 341 頁",n:"",g:"男",y:"丁酉",m:"乙巳",d:"丁丑",h:"丙午",dy:"順行"},
+{pl:"原書第 343 頁",n:"",g:"男",y:"癸酉",m:"戊午",d:"丙辰",h:"甲午",dy:"順行"},
+{pl:"原書第 345 頁",n:"",g:"男",y:"乙未",m:"庚辰",d:"戊辰",h:"丙辰",dy:"順行"},
+{pl:"原書第 375 頁",n:"",g:"男",y:"戊午",m:"戊午",d:"丙午",h:"庚寅",dy:"順行"},
+{pl:"原書第 377 頁",n:"",g:"男",y:"庚子",m:"甲申",d:"丁丑",h:"壬寅",dy:"順行"},
+{pl:"原書第 379 頁",n:"",g:"男",y:"壬寅",m:"甲辰",d:"戊戌",h:"癸亥",dy:"順行"},
+{pl:"原書第 385 頁",n:"",g:"女",y:"己丑",m:"壬申",d:"癸未",h:"乙卯",dy:"順行"},
+{pl:"原書第 387 頁",n:"",g:"男",y:"乙未",m:"己卯",d:"辛未",h:"庚子",dy:"順行"},
+{pl:"原書第 389 頁",n:"",g:"女",y:"癸丑",m:"乙丑",d:"甲子",h:"甲戌",dy:"順行"},
+{pl:"原書第 391 頁",n:"",g:"女",y:"戊辰",m:"丁巳",d:"甲子",h:"戊辰",dy:"順行"}];
+function setGenderCase(g){var b=document.querySelectorAll('.gender button');b.forEach(function(x){x.classList.toggle('on',x.textContent.trim()===g);});}
+function buildCaseOptions(){
+  var sel=document.getElementById('caseSel');if(!sel)return;
+  var q=((document.getElementById('caseFilter')||{}).value||'').trim();
+  var h='<option value="">— 選擇案例（共'+CASES.length+'例）—</option>';
+  CASES.forEach(function(c,i){
+    var label=c.pl+(c.n?('　'+c.n):('（'+c.g+'）'))+'　'+c.y+' '+c.m+' '+c.d+' '+c.h;
+    if(q&&label.indexOf(q)<0)return;
+    h+='<option value="'+i+'">'+label+'</option>';
+  });
+  sel.innerHTML=h;
+}
+function loadCase(){
+  var v=(document.getElementById('caseSel')||{}).value;if(v==='')return;
+  var c=CASES[+v];if(!c)return;
+  setGenderCase(c.g);
+  fillPillar('y',c.y.charAt(0),c.y.charAt(1));
+  fillPillar('m',c.m.charAt(0),c.m.charAt(1));
+  fillPillar('d',c.d.charAt(0),c.d.charAt(1));
+  fillPillar('h',c.h.charAt(0),c.h.charAt(1));
+  reverseAndShow();
+  var info=document.getElementById('caseInfo');
+  if(info)info.innerHTML='<b>'+c.pl+'</b>　'+(c.n?c.n:'（'+c.g+'命）')+'　'+c.y+'・'+c.m+'・'+c.d+'・'+c.h+'　｜　書載大運：'+(c.dy||'—');
+}
+buildCaseOptions();
+</script>
+</body>
+</html>
